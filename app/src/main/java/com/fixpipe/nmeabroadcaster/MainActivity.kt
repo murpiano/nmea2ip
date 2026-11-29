@@ -3,9 +3,15 @@ package com.fixpipe.nmeabroadcaster
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import android.location.GnssStatus
 import android.location.LocationListener
 import android.location.LocationManager
@@ -17,7 +23,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -26,6 +31,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
+    // --- UI views ---
     private lateinit var fixRow: LinearLayout
     private lateinit var fixRing: View
     private lateinit var fixCore: View
@@ -35,25 +41,27 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lonText: TextView
     private lateinit var lastNmeaText: TextView
     private lateinit var receiversBadge: TextView
+    private lateinit var srcPhoneBtn: TextView
+    private lateinit var srcExternalBtn: TextView
+    private lateinit var srcCombinedBtn: TextView
+    private lateinit var usbStatusText: TextView
 
-    // Segment state
     private var coordSystem = CoordSystem.WGS84
     private var coordFormat = CoordFormat.D
 
-    // Sat bar views: key → (bar fill view, count label)
     private data class SatRow(val fill: View, val count: TextView, val maxSats: Int = 20)
     private val satRows = mutableMapOf<String, SatRow>()
 
     private lateinit var locationManager: LocationManager
     private val uiHandler = Handler(Looper.getMainLooper())
 
+    // --- GNSS state (populated from active source) ---
     private var hasFixEver = false
     private var lastLat = 0.0
     private var lastLon = 0.0
     private var lastFixTime = 0L
     private var gnssFixType = 0
     private val satCounts = mutableMapOf("GPS" to 0,"GLO" to 0,"BDS" to 0,"GAL" to 0,"QZSS" to 0,"OTH" to 0)
-
     private val staleMs = 5000L
 
     private val batchBuilder = StringBuilder()
@@ -63,15 +71,49 @@ class MainActivity : AppCompatActivity() {
             batchBuilder.clear()
         }
     }
-
     private lateinit var ringAnim: ObjectAnimator
 
+    // --- USB ---
+    private val ACTION_USB_PERMISSION = "com.fixpipe.nmeabroadcaster.USB_PERMISSION"
+    private var usbReader: UsbNmeaReader? = null
+    private var usbConnected = false
+
+    private val usbReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            when (intent.action) {
+                ACTION_USB_PERMISSION -> {
+                    val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                    if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) && device != null) {
+                        connectUsbDevice(device)
+                    } else {
+                        setUsbStatus(false, "USB: permission denied")
+                    }
+                }
+                UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                    if (device != null && NmeaSourceManager.mode != GnssSourceMode.PHONE) {
+                        requestUsbPermission(device)
+                    }
+                }
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                    stopUsbReader()
+                    setUsbStatus(false, "USB: disconnected")
+                }
+            }
+        }
+    }
+
+    // --- Phone NMEA listener → routes through NmeaSourceManager ---
     private val nmeaListener = OnNmeaMessageListener { message, _ ->
         val trimmed = message.trim()
-        NmeaHub.onNmea(trimmed)
-        if (trimmed.startsWith("\$GPGGA") || trimmed.startsWith("\$GNGGA")) {
+        NmeaSourceManager.onPhoneNmea(trimmed)
+        // Update fix type from raw GGA for phone source
+        if (trimmed.contains("GGA")) {
             val parts = trimmed.split(",")
-            if (parts.size > 6) gnssFixType = if ((parts[6].toIntOrNull() ?: 0) >= 1) 2 else 0
+            if (parts.size > 6) {
+                val ft = parts[6].toIntOrNull() ?: 0
+                gnssFixType = if (ft >= 1) 2 else 0
+            }
         }
         uiHandler.post {
             batchBuilder.append(trimmed).append('\n')
@@ -81,6 +123,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val locationListener = LocationListener { loc ->
+        if (NmeaSourceManager.mode == GnssSourceMode.EXTERNAL) return@LocationListener
         hasFixEver = true
         lastLat = loc.latitude
         lastLon = loc.longitude
@@ -91,21 +134,19 @@ class MainActivity : AppCompatActivity() {
 
     private val gnssCallback = object : GnssStatus.Callback() {
         override fun onSatelliteStatusChanged(status: GnssStatus) {
+            if (NmeaSourceManager.mode == GnssSourceMode.EXTERNAL) return
             val c = mutableMapOf("GPS" to 0,"GLO" to 0,"BDS" to 0,"GAL" to 0,"QZSS" to 0,"OTH" to 0)
             for (i in 0 until status.satelliteCount) {
                 when (status.getConstellationType(i)) {
-                    GnssStatus.CONSTELLATION_GPS -> c["GPS"] = c["GPS"]!! + 1
-                    GnssStatus.CONSTELLATION_GLONASS -> c["GLO"] = c["GLO"]!! + 1
-                    GnssStatus.CONSTELLATION_BEIDOU -> c["BDS"] = c["BDS"]!! + 1
-                    GnssStatus.CONSTELLATION_GALILEO -> c["GAL"] = c["GAL"]!! + 1
-                    GnssStatus.CONSTELLATION_QZSS -> c["QZSS"] = c["QZSS"]!! + 1
-                    else -> c["OTH"] = c["OTH"]!! + 1
+                    GnssStatus.CONSTELLATION_GPS     -> c["GPS"]  = c["GPS"]!!  + 1
+                    GnssStatus.CONSTELLATION_GLONASS -> c["GLO"]  = c["GLO"]!!  + 1
+                    GnssStatus.CONSTELLATION_BEIDOU  -> c["BDS"]  = c["BDS"]!!  + 1
+                    GnssStatus.CONSTELLATION_GALILEO -> c["GAL"]  = c["GAL"]!!  + 1
+                    GnssStatus.CONSTELLATION_QZSS    -> c["QZSS"] = c["QZSS"]!! + 1
+                    else                             -> c["OTH"]  = c["OTH"]!!  + 1
                 }
             }
-            uiHandler.post {
-                satCounts.putAll(c)
-                updateSatBars()
-            }
+            uiHandler.post { satCounts.putAll(c); updateSatBars() }
         }
     }
 
@@ -121,26 +162,39 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        fixRow = findViewById(R.id.fixRow)
-        fixRing = findViewById(R.id.fixRing)
-        fixCore = findViewById(R.id.fixCore)
-        fixLabel = findViewById(R.id.fixLabel)
-        satList = findViewById(R.id.satList)
-        latText = findViewById(R.id.latText)
-        lonText = findViewById(R.id.lonText)
-        lastNmeaText = findViewById(R.id.lastNmeaText)
+        fixRow         = findViewById(R.id.fixRow)
+        fixRing        = findViewById(R.id.fixRing)
+        fixCore        = findViewById(R.id.fixCore)
+        fixLabel       = findViewById(R.id.fixLabel)
+        satList        = findViewById(R.id.satList)
+        latText        = findViewById(R.id.latText)
+        lonText        = findViewById(R.id.lonText)
+        lastNmeaText   = findViewById(R.id.lastNmeaText)
         receiversBadge = findViewById(R.id.receiversBadge)
+        srcPhoneBtn    = findViewById(R.id.srcPhone)
+        srcExternalBtn = findViewById(R.id.srcExternal)
+        srcCombinedBtn = findViewById(R.id.srcCombined)
+        usbStatusText  = findViewById(R.id.usbStatusText)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
 
         buildSatBars()
         setupSegments()
+        setupSourceSelector()
+
+        // NmeaSourceManager callbacks → update UI from external source
+        NmeaSourceManager.onExternalFix = { fix -> uiHandler.post { applyExternalFix(fix) } }
+        NmeaSourceManager.onWinnerChanged = { winner ->
+            uiHandler.post {
+                val label = if (winner == GnssSourceMode.EXTERNAL) "⚡ External" else "⚡ Phone"
+                usbStatusText.text = "Active: $label"
+            }
+        }
 
         findViewById<LinearLayout>(R.id.receiversBtn).setOnClickListener {
             startActivity(Intent(this, ConsumersActivity::class.java))
         }
         fixRow.setOnClickListener { showFixPopup() }
 
-        // Pulsing ring animation
         ringAnim = ObjectAnimator.ofPropertyValuesHolder(
             fixRing,
             PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.5f, 1f),
@@ -149,14 +203,31 @@ class MainActivity : AppCompatActivity() {
         ).apply { duration = 2400; repeatCount = ObjectAnimator.INFINITE }
         ringAnim.start()
 
+        // Register USB receiver
+        val filter = IntentFilter().apply {
+            addAction(ACTION_USB_PERMISSION)
+            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        }
+        registerReceiver(usbReceiver, filter)
+
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             == PackageManager.PERMISSION_GRANTED) startGps()
         else requestPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
 
         uiHandler.post(tickRunnable)
+
+        // If launched by USB_DEVICE_ATTACHED intent, handle it
+        handleUsbIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleUsbIntent(intent)
     }
 
     override fun onResume() { super.onResume(); NmeaHub.refresh(this); updateBadge() }
+
     override fun onDestroy() {
         super.onDestroy()
         ringAnim.cancel()
@@ -164,7 +235,147 @@ class MainActivity : AppCompatActivity() {
         locationManager.removeNmeaListener(nmeaListener)
         locationManager.removeUpdates(locationListener)
         locationManager.unregisterGnssStatusCallback(gnssCallback)
+        stopUsbReader()
+        unregisterReceiver(usbReceiver)
     }
+
+    // --- Source selector ---
+
+    private fun setupSourceSelector() {
+        setActiveSource(GnssSourceMode.PHONE)
+        srcPhoneBtn.setOnClickListener    { switchSource(GnssSourceMode.PHONE)    }
+        srcExternalBtn.setOnClickListener { switchSource(GnssSourceMode.EXTERNAL) }
+        srcCombinedBtn.setOnClickListener { switchSource(GnssSourceMode.COMBINED) }
+    }
+
+    private fun switchSource(mode: GnssSourceMode) {
+        NmeaSourceManager.mode = mode
+        NmeaSourceManager.reset()
+        setActiveSource(mode)
+        when (mode) {
+            GnssSourceMode.PHONE -> {
+                usbStatusText.visibility = View.GONE
+                stopUsbReader()
+                // Reset to phone data
+                hasFixEver = false; gnssFixType = 0
+            }
+            GnssSourceMode.EXTERNAL -> {
+                usbStatusText.visibility = View.VISIBLE
+                hasFixEver = false; gnssFixType = 0
+                satCounts.keys.forEach { satCounts[it] = 0 }
+                updateSatBars()
+                tryConnectAnyUsb()
+            }
+            GnssSourceMode.COMBINED -> {
+                usbStatusText.visibility = View.VISIBLE
+                usbStatusText.text = "Active: Phone"
+                tryConnectAnyUsb()
+            }
+        }
+    }
+
+    private fun setActiveSource(mode: GnssSourceMode) {
+        val ACCENT = Color.parseColor("#22D3EE")
+        val DIM    = Color.parseColor("#94A3B8")
+        listOf(
+            srcPhoneBtn    to GnssSourceMode.PHONE,
+            srcExternalBtn to GnssSourceMode.EXTERNAL,
+            srcCombinedBtn to GnssSourceMode.COMBINED
+        ).forEach { (btn, m) ->
+            btn.setTextColor(if (m == mode) ACCENT else DIM)
+        }
+    }
+
+    // --- USB ---
+
+    private fun handleUsbIntent(intent: Intent?) {
+        if (intent?.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) {
+            val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+            if (device != null && NmeaSourceManager.mode != GnssSourceMode.PHONE) {
+                requestUsbPermission(device)
+            }
+        }
+    }
+
+    private fun tryConnectAnyUsb() {
+        val usbManager = getSystemService(USB_SERVICE) as UsbManager
+        val device = usbManager.deviceList.values.firstOrNull() ?: run {
+            setUsbStatus(false, "USB: no device connected")
+            return
+        }
+        requestUsbPermission(device)
+    }
+
+    private fun requestUsbPermission(device: UsbDevice) {
+        val usbManager = getSystemService(USB_SERVICE) as UsbManager
+        if (usbManager.hasPermission(device)) {
+            connectUsbDevice(device)
+        } else {
+            val pi = PendingIntent.getBroadcast(
+                this, 0, Intent(ACTION_USB_PERMISSION),
+                PendingIntent.FLAG_IMMUTABLE
+            )
+            usbManager.requestPermission(device, pi)
+            setUsbStatus(false, "USB: waiting for permission…")
+        }
+    }
+
+    private fun connectUsbDevice(device: UsbDevice) {
+        stopUsbReader()
+        setUsbStatus(false, "USB: connecting…")
+        usbReader = UsbNmeaReader(
+            context    = this,
+            device     = device,
+            baudRate   = 9600,
+            onSentence = { sentence ->
+                NmeaSourceManager.onExternalNmea(sentence)
+                uiHandler.post {
+                    batchBuilder.append(sentence).append('\n')
+                    uiHandler.removeCallbacks(batchFlushRunnable)
+                    uiHandler.postDelayed(batchFlushRunnable, 300)
+                }
+            },
+            onDisconnect = {
+                uiHandler.post { stopUsbReader(); setUsbStatus(false, "USB: disconnected") }
+            }
+        ).also { it.start() }
+        setUsbStatus(true, "USB: ${device.productName ?: device.deviceName}")
+    }
+
+    private fun stopUsbReader() {
+        usbReader?.stop()
+        usbReader = null
+        usbConnected = false
+    }
+
+    private fun setUsbStatus(connected: Boolean, text: String) {
+        usbConnected = connected
+        uiHandler.post {
+            if (NmeaSourceManager.mode != GnssSourceMode.PHONE) {
+                usbStatusText.visibility = View.VISIBLE
+                usbStatusText.text = text
+                usbStatusText.setTextColor(
+                    if (connected) Color.parseColor("#34D399") else Color.parseColor("#94A3B8")
+                )
+            }
+        }
+    }
+
+    // Apply fix from external GNSS to main UI state
+    private fun applyExternalFix(fix: NmeaFix) {
+        if (NmeaSourceManager.mode == GnssSourceMode.PHONE) return
+        if (NmeaSourceManager.mode == GnssSourceMode.COMBINED &&
+            NmeaSourceManager.getWinner() == GnssSourceMode.PHONE) return
+        if (fix.fixType > 0) {
+            hasFixEver = true
+            lastLat = fix.lat
+            lastLon = fix.lon
+            lastFixTime = System.currentTimeMillis()
+            gnssFixType = fix.fixType
+        }
+    }
+
+    // --- GPS ---
 
     private fun startGps() {
         locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper())
@@ -174,28 +385,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateBadge() {
-        val count = NmeaHub.activeConsumerCount(this)
-        receiversBadge.text = count.toString()
+        receiversBadge.text = NmeaHub.activeConsumerCount(this).toString()
     }
 
     private fun currentState(): String {
         val age = if (hasFixEver) System.currentTimeMillis() - lastFixTime else Long.MAX_VALUE
         return when {
-            !hasFixEver -> "bad"
-            age > staleMs -> "stale"
+            !hasFixEver     -> "bad"
+            age > staleMs   -> "stale"
             gnssFixType >= 2 -> "ok"
-            else -> "warn"
+            else            -> "warn"
         }
     }
 
     private fun updateUi() {
-        val state = currentState()
-        val color = stateColor(state)
+        val state    = currentState()
+        val color    = stateColor(state)
         val colorInt = Color.parseColor(color)
-
-        // Fix label
-        val age = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
-        val total = satCounts.values.sum()
+        val age      = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
+        val total    = satCounts.values.sum()
         fixLabel.text = when (state) {
             "ok"    -> "3D FIX · $total sats"
             "warn"  -> "2D FIX · $total sats"
@@ -203,15 +411,10 @@ class MainActivity : AppCompatActivity() {
             else    -> "No fix"
         }
         fixLabel.setTextColor(colorInt)
-
-        // Fix ring + core color
         fixRing.setBackgroundTintList(android.content.res.ColorStateList.valueOf(colorInt))
         fixCore.setBackgroundTintList(android.content.res.ColorStateList.valueOf(colorInt))
-
-        // Ring pulse speed: fast when bad
         ringAnim.duration = if (state == "bad") 1000 else 2400
 
-        // Coordinates
         if (!hasFixEver) {
             latText.text = "—"; lonText.text = "—"
             latText.setTextColor(Color.parseColor("#4A6080"))
@@ -227,21 +430,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stateColor(state: String) = when (state) {
-        "ok"    -> "#34D399"
-        "warn", "stale" -> "#F59E0B"
-        else    -> "#F87171"
+        "ok"           -> "#34D399"
+        "warn","stale" -> "#F59E0B"
+        else           -> "#F87171"
     }
 
     private fun updateSatBars() {
-        val systems = listOf("GPS","GLO","BDS","GAL","QZSS","OTH")
-        for (key in systems) {
-            val n = satCounts[key] ?: 0
-            val row = satRows[key] ?: continue
+        for (key in listOf("GPS","GLO","BDS","GAL","QZSS","OTH")) {
+            val n   = satCounts[key] ?: 0
+            val row = satRows[key]  ?: continue
             row.count.text = n.toString()
             val pct = (n.toFloat() / row.maxSats).coerceIn(0f, 1f)
-            (row.fill.layoutParams as FrameLayout.LayoutParams).also {
-                it.width = 0
-            }
             row.fill.post {
                 val parent = row.fill.parent as FrameLayout
                 val w = (parent.width * pct).toInt()
@@ -260,7 +459,6 @@ class MainActivity : AppCompatActivity() {
             Triple("Other",   "#64748B", 10),
         )
         val keys = listOf("GPS","GLO","BDS","GAL","QZSS","OTH")
-
         val dp = resources.displayMetrics.density
         fun dp(v: Int) = (v * dp + 0.5f).toInt()
 
@@ -271,56 +469,39 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, dp(5), 0, dp(5))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
-
             val nameLabel = TextView(this).apply {
-                text = name
-                textSize = 11f
+                text = name; textSize = 11f
                 setTextColor(Color.parseColor("#94A3B8"))
                 typeface = android.graphics.Typeface.MONOSPACE
                 layoutParams = LinearLayout.LayoutParams(dp(68), LinearLayout.LayoutParams.WRAP_CONTENT)
             }
-
-            // Track (background bar)
             val track = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, dp(5), 1f)
-                setBackgroundColor(Color.parseColor("#132235"))
                 val bg = android.graphics.drawable.GradientDrawable()
-                bg.cornerRadius = dp(3).toFloat()
-                bg.setColor(Color.parseColor("#132235"))
-                background = bg
-                clipToOutline = true
+                bg.cornerRadius = dp(3).toFloat(); bg.setColor(Color.parseColor("#132235"))
+                background = bg; clipToOutline = true
             }
-            // Fill
             val fill = View(this).apply {
                 layoutParams = FrameLayout.LayoutParams(0, FrameLayout.LayoutParams.MATCH_PARENT)
                 val bg = android.graphics.drawable.GradientDrawable()
-                bg.cornerRadius = dp(3).toFloat()
-                bg.setColor(Color.parseColor(color))
+                bg.cornerRadius = dp(3).toFloat(); bg.setColor(Color.parseColor(color))
                 background = bg
             }
             track.addView(fill)
-
             val countLabel = TextView(this).apply {
-                text = "0"
-                textSize = 12f
+                text = "0"; textSize = 12f
                 setTextColor(Color.parseColor(color))
                 typeface = android.graphics.Typeface.MONOSPACE
                 gravity = Gravity.END
                 layoutParams = LinearLayout.LayoutParams(dp(22), LinearLayout.LayoutParams.WRAP_CONTENT).also { it.marginStart = dp(10) }
             }
-
-            row.addView(nameLabel)
-            row.addView(track)
-            row.addView(countLabel)
+            row.addView(nameLabel); row.addView(track); row.addView(countLabel)
             satList.addView(row)
-
             if (i < systems.size - 1) {
-                val spacer = View(this).apply {
+                satList.addView(View(this).apply {
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4))
-                }
-                satList.addView(spacer)
+                })
             }
-
             satRows[keys[i]] = SatRow(fill, countLabel, maxN)
         }
     }
@@ -331,22 +512,14 @@ class MainActivity : AppCompatActivity() {
         val segFmtD   = findViewById<TextView>(R.id.segFmtD)
         val segFmtDm  = findViewById<TextView>(R.id.segFmtDm)
         val segFmtDms = findViewById<TextView>(R.id.segFmtDms)
-
         fun setActive(views: List<TextView>, active: TextView) {
             views.forEach {
-                if (it === active) {
-                    it.setTextColor(Color.parseColor("#22D3EE"))
-                    it.setBackgroundResource(R.drawable.bg_seg_active)
-                } else {
-                    it.setTextColor(Color.parseColor("#94A3B8"))
-                    it.background = null
-                }
+                if (it === active) { it.setTextColor(Color.parseColor("#22D3EE")); it.setBackgroundResource(R.drawable.bg_seg_active) }
+                else               { it.setTextColor(Color.parseColor("#94A3B8")); it.background = null }
             }
         }
-
         val sysViews = listOf(segSysWgs, segSysSk)
         val fmtViews = listOf(segFmtD, segFmtDm, segFmtDms)
-
         segSysWgs.setOnClickListener { coordSystem = CoordSystem.WGS84; setActive(sysViews, segSysWgs); updateUi() }
         segSysSk .setOnClickListener { coordSystem = CoordSystem.SK42;  setActive(sysViews, segSysSk);  updateUi() }
         segFmtD  .setOnClickListener { coordFormat = CoordFormat.D;   setActive(fmtViews, segFmtD);   updateUi() }
@@ -356,17 +529,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun showFixPopup() {
         val state = currentState()
-        val age = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
+        val age   = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
+        val source = when (NmeaSourceManager.mode) {
+            GnssSourceMode.PHONE    -> "Source: Phone GPS"
+            GnssSourceMode.EXTERNAL -> "Source: External GNSS" + if (!usbConnected) " (not connected)" else ""
+            GnssSourceMode.COMBINED -> "Source: Combined · active = ${NmeaSourceManager.getWinner().name.lowercase()}"
+        }
         val (title, msg) = when (state) {
-            "ok"    -> "3D Fix" to "Full 3D position fix.\nLatitude, longitude and altitude are all valid and accurate."
-            "warn"  -> "2D Fix only" to "Horizontal position is valid but altitude cannot be reliably determined.\n\n→ Not enough satellites above horizon\n→ Move to a location with clearer sky view"
-            "stale" -> "Signal temporarily lost" to "Showing last known position. Live fix has not been updated for ${age}s.\n\n→ Obstruction: building, tunnel or dense tree cover\n→ Signal should recover once obstruction clears"
-            else    -> "No satellite fix" to "Unable to determine position.\n\n→ Move to open sky away from buildings\n→ Wait for cold start to complete (up to 60s)\n→ Check that Location permission is granted"
+            "ok"    -> "3D Fix" to "Full 3D position fix.\nLatitude, longitude and altitude are all valid.\n\n$source"
+            "warn"  -> "2D Fix only" to "Horizontal fix only — altitude unreliable.\n\n→ Move to clearer sky\n\n$source"
+            "stale" -> "Signal lost" to "Last fix was ${age}s ago.\n\n→ Obstruction or signal loss\n\n$source"
+            else    -> "No fix" to "No position.\n\n→ Move to open sky\n→ Wait up to 60s for cold start\n→ Check Location permission\n\n$source"
         }
         AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog)
-            .setTitle(title)
-            .setMessage(msg)
-            .setPositiveButton("OK", null)
-            .show()
+            .setTitle(title).setMessage(msg).setPositiveButton("OK", null).show()
     }
 }

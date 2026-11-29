@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Broad filter: CDC ACM (most GNSS receivers), u-blox, SiRF, common USB-serial chips.
+  Android will prompt "Open nmea2ip?" when any of these are plugged in.
+-->
+<resources>
+    <!-- CDC ACM - generic serial-over-USB (class 2) -->
+    <usb-device class="2" subclass="2" protocol="1" />
+    <!-- u-blox GNSS receivers -->
+    <usb-device vendor-id="5446" />
+    <!-- SiRF Technology -->
+    <usb-device vendor-id="2134" />
+    <!-- Silicon Labs CP210x -->
+    <usb-device vendor-id="4292" />
+    <!-- FTDI FT232/FT2232 -->
+    <usb-device vendor-id="1027" />
+    <!-- WinChipHead CH340/CH341 -->
+    <usb-device vendor-id="6790" />
+    <!-- Prolific PL2303 -->
+    <usb-device vendor-id="1659" />
+</resources>
