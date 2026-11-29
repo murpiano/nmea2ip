@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#07101E</color>
+    <color name="surface">#0D1929</color>
+    <color name="surface2">#132235</color>
+    <color name="accent">#22D3EE</color>
+    <color name="ok">#34D399</color>
+    <color name="warn">#F59E0B</color>
+    <color name="danger">#F87171</color>
+    <color name="text_primary">#F1F5F9</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="sat_gps">#22D3EE</color>
+    <color name="sat_glo">#A78BFA</color>
+    <color name="sat_bei">#FB923C</color>
+    <color name="sat_gal">#34D399</color>
+    <color name="sat_qzs">#F472B6</color>
+    <color name="sat_oth">#64748B</color>
+    <color name="divider">#1E3A5F</color>
+</resources>
