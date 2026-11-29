@@ -363,7 +363,7 @@ class MainActivity : AppCompatActivity() {
             "stale" -> "Signal temporarily lost" to "Showing last known position. Live fix has not been updated for ${age}s.\n\n→ Obstruction: building, tunnel or dense tree cover\n→ Signal should recover once obstruction clears"
             else    -> "No satellite fix" to "Unable to determine position.\n\n→ Move to open sky away from buildings\n→ Wait for cold start to complete (up to 60s)\n→ Check that Location permission is granted"
         }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog)
             .setTitle(title)
             .setMessage(msg)
             .setPositiveButton("OK", null)

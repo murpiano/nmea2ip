@@ -1,19 +1,20 @@
 package com.fixpipe.nmeabroadcaster
 
-import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import java.util.UUID
 
@@ -22,34 +23,83 @@ class ConsumersActivity : AppCompatActivity() {
     private lateinit var listLayout: LinearLayout
     private lateinit var consumers: MutableList<Consumer>
 
+    private val BG       = Color.parseColor("#07101E")
+    private val SURFACE  = Color.parseColor("#0D1929")
+    private val SURFACE2 = Color.parseColor("#132235")
+    private val BORDER   = Color.parseColor("#1A2D45")
+    private val ACCENT   = Color.parseColor("#22D3EE")
+    private val TEXT     = Color.parseColor("#CBD5E1")
+    private val TEXT2    = Color.parseColor("#94A3B8")
+    private val MUTED    = Color.parseColor("#4A6080")
+    private val DANGER   = Color.parseColor("#F87171")
+    private val OK       = Color.parseColor("#34D399")
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48)
+            setBackgroundColor(BG)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
         }
 
-        root.addView(TextView(this).apply {
-            text = "Получатели"
-            textSize = 20f
-            setPadding(0, 0, 0, 32)
-        })
+        // Header: back + title + add button
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(10), dp(24), dp(14))
+            setBackgroundColor(SURFACE)
+        }
+        val backBtn = TextView(this).apply {
+            text = "←"
+            textSize = 22f
+            setTextColor(ACCENT)
+            setPadding(dp(4), dp(2), dp(16), dp(2))
+            setOnClickListener { finish() }
+        }
+        val titleTv = TextView(this).apply {
+            text = "Receivers"
+            textSize = 17f
+            setTextColor(TEXT)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        titleTv.setTypeface(null, android.graphics.Typeface.BOLD)
+        val addBtn = TextView(this).apply {
+            text = "+ Add"
+            textSize = 13f
+            setTextColor(BG)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setBackgroundColor(ACCENT)
+            setPadding(dp(14), dp(7), dp(14), dp(7))
+            background = roundedBg(ACCENT, 20f)
+            setOnClickListener { showEditDialog(null) }
+        }
+        header.addView(backBtn)
+        header.addView(titleTv)
+        header.addView(addBtn)
+        root.addView(header)
 
+        // Bottom border on header
+        val divider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+            setBackgroundColor(BORDER)
+        }
+        root.addView(divider)
+
+        // Scrollable list
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        listLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        listLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(20), dp(24), dp(28))
+        }
         scroll.addView(listLayout)
         root.addView(scroll)
 
-        root.addView(Button(this).apply {
-            text = "+ Добавить получателя"
-            setOnClickListener { showEditDialog(null) }
-        })
-
         setContentView(root)
-
         consumers = ConsumerStore.load(this)
         renderList()
     }
@@ -60,111 +110,240 @@ class ConsumersActivity : AppCompatActivity() {
         NmeaHub.refresh(this)
     }
 
-    private fun renderList() {
-        listLayout.removeAllViews()
-        for (consumer in consumers) {
-            listLayout.addView(buildRow(consumer))
+    private fun roundedBg(color: Int, radiusDp: Float): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable().also {
+            it.setColor(color)
+            it.cornerRadius = radiusDp * resources.displayMetrics.density
         }
     }
 
-    private fun buildRow(consumer: Consumer): View {
-        val row = LinearLayout(this).apply {
+    private fun borderedRoundedBg(fillColor: Int, strokeColor: Int, radiusDp: Float): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable().also {
+            it.setColor(fillColor)
+            it.setStroke(dp(1), strokeColor)
+            it.cornerRadius = radiusDp * resources.displayMetrics.density
+        }
+    }
+
+    private fun renderList() {
+        listLayout.removeAllViews()
+        if (consumers.isEmpty()) {
+            listLayout.addView(TextView(this).apply {
+                text = "No receivers configured"
+                textSize = 14f
+                setTextColor(MUTED)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(40), 0, dp(40))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+        }
+        for ((idx, consumer) in consumers.withIndex()) {
+            listLayout.addView(buildCard(consumer))
+            if (idx < consumers.size - 1) {
+                listLayout.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10))
+                })
+            }
+        }
+    }
+
+    private fun buildCard(consumer: Consumer): View {
+        val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 24, 0, 24)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = borderedRoundedBg(
+                if (consumer.enabled) Color.argb(10, 34, 211, 238) else SURFACE,
+                if (consumer.enabled) Color.argb(56, 34, 211, 238) else BORDER,
+                13f
+            )
         }
 
-        row.addView(Switch(this).apply {
+        // Toggle switch
+        val toggle = Switch(this).apply {
             isChecked = consumer.enabled
+            thumbTintList = android.content.res.ColorStateList.valueOf(if (consumer.enabled) ACCENT else TEXT2)
+            trackTintList = android.content.res.ColorStateList.valueOf(if (consumer.enabled) Color.argb(80, 34, 211, 238) else SURFACE2)
             setOnCheckedChangeListener { _, checked ->
                 consumer.enabled = checked
+                thumbTintList = android.content.res.ColorStateList.valueOf(if (checked) ACCENT else TEXT2)
+                trackTintList = android.content.res.ColorStateList.valueOf(if (checked) Color.argb(80, 34, 211, 238) else SURFACE2)
+                card.background = borderedRoundedBg(
+                    if (checked) Color.argb(10, 34, 211, 238) else SURFACE,
+                    if (checked) Color.argb(56, 34, 211, 238) else BORDER,
+                    13f
+                )
                 ConsumerStore.save(this@ConsumersActivity, consumers)
                 NmeaHub.refresh(this@ConsumersActivity)
             }
-        })
+        }
 
-        row.addView(TextView(this).apply {
-            text = if (consumer.listen) {
-                "${consumer.name}\nслушает порт ${consumer.port} (сервер)"
-            } else {
-                "${consumer.name}\n${consumer.ip}:${consumer.port} ${if (consumer.tcp) "TCP" else "UDP"}"
+        // Info column
+        val info = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).also {
+                it.marginStart = dp(14); it.marginEnd = dp(10)
             }
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setPadding(24, 0, 24, 0)
-        })
+        }
 
-        row.addView(Button(this).apply {
-            text = "✎"
-            setOnClickListener { showEditDialog(consumer) }
-        })
-
-        row.addView(Button(this).apply {
-            text = "✕"
-            setOnClickListener {
-                consumers.remove(consumer)
-                ConsumerStore.save(this@ConsumersActivity, consumers)
-                NmeaHub.refresh(this@ConsumersActivity)
-                renderList()
+        // Name + protocol badge
+        val nameRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
+                it.bottomMargin = dp(4)
+            }
+        }
+        nameRow.addView(TextView(this).apply {
+            text = consumer.name
+            textSize = 14f
+            setTextColor(TEXT)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
+                it.marginEnd = dp(8)
             }
         })
+        val protoLabel = when {
+            consumer.listen -> "SERVER"
+            consumer.tcp    -> "TCP"
+            else            -> "UDP"
+        }
+        val protoColor = when {
+            consumer.listen -> OK
+            consumer.tcp    -> Color.parseColor("#A78BFA")
+            else            -> ACCENT
+        }
+        nameRow.addView(TextView(this).apply {
+            text = protoLabel
+            textSize = 10f
+            setTextColor(protoColor)
+            setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            letterSpacing = 0.07f
+            setPadding(dp(7), dp(2), dp(7), dp(2))
+            background = roundedBg(Color.argb(33, Color.red(protoColor), Color.green(protoColor), Color.blue(protoColor)), 5f)
+        })
+        info.addView(nameRow)
 
-        return row
+        val addr = if (consumer.listen) "listening · port ${consumer.port}"
+                   else "${consumer.ip} · port ${consumer.port}"
+        info.addView(TextView(this).apply {
+            text = addr
+            textSize = 12f
+            setTextColor(MUTED)
+            typeface = android.graphics.Typeface.MONOSPACE
+        })
+
+        // Action buttons
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        actions.addView(iconBtn("✎", TEXT2) {
+            showEditDialog(consumer)
+        })
+        actions.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(5), 1)
+        })
+        actions.addView(iconBtn("✕", DANGER) {
+            consumers.remove(consumer)
+            ConsumerStore.save(this, consumers)
+            NmeaHub.refresh(this)
+            renderList()
+        })
+
+        card.addView(toggle)
+        card.addView(info)
+        card.addView(actions)
+        return card
+    }
+
+    private fun iconBtn(label: String, tintColor: Int, onClick: () -> Unit): View {
+        return TextView(this).apply {
+            text = label
+            textSize = 14f
+            setTextColor(tintColor)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+            background = borderedRoundedBg(SURFACE2, BORDER, 8f)
+            setOnClickListener { onClick() }
+        }
     }
 
     private fun showEditDialog(existing: Consumer?) {
+        val p = dp(20)
+
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(64, 32, 64, 0)
+            setPadding(p, p, p, p)
+            setBackgroundColor(SURFACE)
         }
 
-        val nameInput = EditText(this).apply { hint = "Название"; setText(existing?.name ?: "") }
-        val ipInput = EditText(this).apply { hint = "IP адрес"; setText(existing?.ip ?: "") }
-        val portInput = EditText(this).apply {
-            hint = "Порт"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText((existing?.port ?: 10110).toString())
+        fun styledEdit(hint: String, text: String = "", numeric: Boolean = false) = EditText(this).apply {
+            this.hint = hint
+            setText(text)
+            if (numeric) inputType = InputType.TYPE_CLASS_NUMBER
+            setHintTextColor(MUTED)
+            setTextColor(TEXT)
+            background = borderedRoundedBg(SURFACE2, BORDER, 8f)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
+                it.bottomMargin = dp(12)
+            }
         }
 
-        val protocolGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val udpRadio = RadioButton(this).apply { text = "UDP" }
-        val tcpRadio = RadioButton(this).apply { text = "TCP" }
-        protocolGroup.addView(udpRadio)
-        protocolGroup.addView(tcpRadio)
+        val nameInput = styledEdit("Name", existing?.name ?: "")
+        val ipInput   = styledEdit("IP address", existing?.ip ?: "")
+        val portInput = styledEdit("Port", (existing?.port ?: 10110).toString(), numeric = true)
+
+        val protoGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
+                it.bottomMargin = dp(12)
+            }
+        }
+        fun styledRadio(label: String) = RadioButton(this).apply {
+            text = label; setTextColor(TEXT2)
+            buttonTintList = android.content.res.ColorStateList.valueOf(ACCENT)
+        }
+        val udpRadio = styledRadio("UDP")
+        val tcpRadio = styledRadio("TCP")
+        protoGroup.addView(udpRadio)
+        protoGroup.addView(tcpRadio)
         if (existing?.tcp == true) tcpRadio.isChecked = true else udpRadio.isChecked = true
 
-        val listenCheck = CheckBox(this).apply {
-            text = "Слушать порт (режим сервера) — для раздачи интернета с телефона"
+        val listenCheck = androidx.appcompat.widget.SwitchCompat(this).apply {
+            text = "Listen mode (TCP server)"
+            setTextColor(TEXT2)
             isChecked = existing?.listen ?: false
+            thumbTintList = android.content.res.ColorStateList.valueOf(ACCENT)
+            trackTintList = android.content.res.ColorStateList.valueOf(Color.argb(80, 34, 211, 238))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
+                it.bottomMargin = dp(4)
+            }
         }
-        val updateIpEnabled = {
-            ipInput.isEnabled = !(tcpRadio.isChecked && listenCheck.isChecked)
-        }
-        tcpRadio.setOnClickListener { updateIpEnabled() }
-        udpRadio.setOnClickListener { listenCheck.isChecked = false; updateIpEnabled() }
-        listenCheck.setOnCheckedChangeListener { _, _ -> updateIpEnabled() }
-        updateIpEnabled()
+        val updateIp = { ipInput.isEnabled = !(tcpRadio.isChecked && listenCheck.isChecked) }
+        tcpRadio.setOnClickListener { updateIp() }
+        udpRadio.setOnClickListener { listenCheck.isChecked = false; updateIp() }
+        listenCheck.setOnCheckedChangeListener { _: CompoundButton, _: Boolean -> updateIp() }
+        updateIp()
 
         layout.addView(nameInput)
         layout.addView(ipInput)
         layout.addView(portInput)
-        layout.addView(protocolGroup)
+        layout.addView(protoGroup)
         layout.addView(listenCheck)
 
-        AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Новый получатель" else "Изменить получателя")
+        AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog)
+            .setTitle(if (existing == null) "New receiver" else "Edit receiver")
             .setView(layout)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val name = nameInput.text.toString().trim().ifEmpty { "Без имени" }
-                val ip = ipInput.text.toString().trim()
-                val port = portInput.text.toString().trim().toIntOrNull() ?: 10110
-                val tcp = tcpRadio.isChecked
+            .setPositiveButton("Save") { _, _ ->
+                val name = nameInput.text.toString().trim().ifEmpty { "Unnamed" }
+                val ip   = ipInput.text.toString().trim()
+                val port = portInput.text.toString().toIntOrNull() ?: 10110
+                val tcp  = tcpRadio.isChecked
                 val listen = tcp && listenCheck.isChecked
                 if (existing != null) {
-                    existing.name = name
-                    existing.ip = ip
-                    existing.port = port
-                    existing.tcp = tcp
-                    existing.listen = listen
+                    existing.name = name; existing.ip = ip; existing.port = port
+                    existing.tcp = tcp; existing.listen = listen
                 } else {
                     consumers.add(Consumer(UUID.randomUUID().toString(), name, ip, port, tcp, enabled = false, listen = listen))
                 }
@@ -172,7 +351,7 @@ class ConsumersActivity : AppCompatActivity() {
                 NmeaHub.refresh(this)
                 renderList()
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 }
