@@ -3,7 +3,7 @@
 build/
 app/build/
 *.jks
-!app/debug.keystore
+*.keystore
 local.properties
 
 # IDE
