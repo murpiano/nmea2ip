@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../node_modules/kysaro/src/settings/schemas/scopes.schema.json",
+  "preset": "Conventional Commits",
+  "gps": {
+    "description": "GPS/NMEA data collection and satellite status"
+  },
+  "net": {
+    "description": "Network transport: UDP/TCP send, TCP server listen"
+  },
+  "ui": {
+    "description": "Android UI: activities, layouts, views"
+  },
+  "datum": {
+    "description": "Coordinate systems and conversion (WGS-84, SK-42)"
+  },
+  "store": {
+    "description": "Consumer list persistence (SharedPreferences)"
+  },
+  "pc": {
+    "description": "Python server utility for receiving NMEA on the PC side"
+  },
+  "config": {
+    "description": "Build configuration, Gradle, manifests"
+  },
+  "docs": {
+    "description": "Documentation, README, LICENSE"
+  }
+}
