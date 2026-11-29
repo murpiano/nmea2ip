@@ -15,13 +15,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.widget.ArrayAdapter
-import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.Spinner
-import android.widget.TableLayout
-import android.widget.TableRow
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -31,16 +27,22 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var fixRow: LinearLayout
-    private lateinit var fixDot: View
+    private lateinit var fixRing: View
+    private lateinit var fixCore: View
     private lateinit var fixLabel: TextView
-    private lateinit var satelliteTable: TableLayout
-    private lateinit var systemSpinner: Spinner
-    private lateinit var formatSpinner: Spinner
+    private lateinit var satList: LinearLayout
     private lateinit var latText: TextView
     private lateinit var lonText: TextView
     private lateinit var lastNmeaText: TextView
+    private lateinit var receiversBadge: TextView
 
-    private lateinit var satCountViews: Map<String, Pair<TextView, Int>>
+    // Segment state
+    private var coordSystem = CoordSystem.WGS84
+    private var coordFormat = CoordFormat.D
+
+    // Sat bar views: key → (bar fill view, count label)
+    private data class SatRow(val fill: View, val count: TextView, val maxSats: Int = 20)
+    private val satRows = mutableMapOf<String, SatRow>()
 
     private lateinit var locationManager: LocationManager
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -49,12 +51,12 @@ class MainActivity : AppCompatActivity() {
     private var lastLat = 0.0
     private var lastLon = 0.0
     private var lastFixTime = 0L
-    private var gnssFixType = 0  // 0=none, 1=2D, 2=3D
+    private var gnssFixType = 0
+    private val satCounts = mutableMapOf("GPS" to 0,"GLO" to 0,"BDS" to 0,"GAL" to 0,"QZSS" to 0,"OTH" to 0)
 
     private val staleMs = 5000L
 
     private val batchBuilder = StringBuilder()
-    private val batchGapMs = 300L
     private val batchFlushRunnable = Runnable {
         if (batchBuilder.isNotEmpty()) {
             lastNmeaText.text = batchBuilder.toString().trimEnd('\n')
@@ -62,26 +64,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private lateinit var pulsAnim: ObjectAnimator
+    private lateinit var ringAnim: ObjectAnimator
 
     private val nmeaListener = OnNmeaMessageListener { message, _ ->
         val trimmed = message.trim()
         NmeaHub.onNmea(trimmed)
-        // Extract fix quality from GGA
         if (trimmed.startsWith("\$GPGGA") || trimmed.startsWith("\$GNGGA")) {
             val parts = trimmed.split(",")
-            if (parts.size > 6) {
-                val q = parts[6].toIntOrNull() ?: 0
-                gnssFixType = when {
-                    q >= 1 -> 2  // has fix; GGA doesn't distinguish 2D/3D — use GPGSV
-                    else -> 0
-                }
-            }
+            if (parts.size > 6) gnssFixType = if ((parts[6].toIntOrNull() ?: 0) >= 1) 2 else 0
         }
         uiHandler.post {
             batchBuilder.append(trimmed).append('\n')
             uiHandler.removeCallbacks(batchFlushRunnable)
-            uiHandler.postDelayed(batchFlushRunnable, batchGapMs)
+            uiHandler.postDelayed(batchFlushRunnable, 300)
         }
     }
 
@@ -96,30 +91,26 @@ class MainActivity : AppCompatActivity() {
 
     private val gnssCallback = object : GnssStatus.Callback() {
         override fun onSatelliteStatusChanged(status: GnssStatus) {
-            val counts = mutableMapOf("GPS" to 0, "GLO" to 0, "BDS" to 0, "GAL" to 0, "QZSS" to 0, "OTH" to 0)
+            val c = mutableMapOf("GPS" to 0,"GLO" to 0,"BDS" to 0,"GAL" to 0,"QZSS" to 0,"OTH" to 0)
             for (i in 0 until status.satelliteCount) {
                 when (status.getConstellationType(i)) {
-                    GnssStatus.CONSTELLATION_GPS -> counts["GPS"] = counts["GPS"]!! + 1
-                    GnssStatus.CONSTELLATION_GLONASS -> counts["GLO"] = counts["GLO"]!! + 1
-                    GnssStatus.CONSTELLATION_BEIDOU -> counts["BDS"] = counts["BDS"]!! + 1
-                    GnssStatus.CONSTELLATION_GALILEO -> counts["GAL"] = counts["GAL"]!! + 1
-                    GnssStatus.CONSTELLATION_QZSS -> counts["QZSS"] = counts["QZSS"]!! + 1
-                    else -> counts["OTH"] = counts["OTH"]!! + 1
+                    GnssStatus.CONSTELLATION_GPS -> c["GPS"] = c["GPS"]!! + 1
+                    GnssStatus.CONSTELLATION_GLONASS -> c["GLO"] = c["GLO"]!! + 1
+                    GnssStatus.CONSTELLATION_BEIDOU -> c["BDS"] = c["BDS"]!! + 1
+                    GnssStatus.CONSTELLATION_GALILEO -> c["GAL"] = c["GAL"]!! + 1
+                    GnssStatus.CONSTELLATION_QZSS -> c["QZSS"] = c["QZSS"]!! + 1
+                    else -> c["OTH"] = c["OTH"]!! + 1
                 }
             }
             uiHandler.post {
-                for ((key, pair) in satCountViews) {
-                    pair.first.text = (counts[key] ?: 0).toString()
-                }
+                satCounts.putAll(c)
+                updateSatBars()
             }
         }
     }
 
     private val tickRunnable = object : Runnable {
-        override fun run() {
-            updateUi()
-            uiHandler.postDelayed(this, 1000)
-        }
+        override fun run() { updateUi(); uiHandler.postDelayed(this, 1000) }
     }
 
     private val requestPermission = registerForActivityResult(
@@ -131,63 +122,44 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         fixRow = findViewById(R.id.fixRow)
-        fixDot = findViewById(R.id.fixDot)
+        fixRing = findViewById(R.id.fixRing)
+        fixCore = findViewById(R.id.fixCore)
         fixLabel = findViewById(R.id.fixLabel)
-        satelliteTable = findViewById(R.id.satelliteTable)
-        systemSpinner = findViewById(R.id.systemSpinner)
-        formatSpinner = findViewById(R.id.formatSpinner)
+        satList = findViewById(R.id.satList)
         latText = findViewById(R.id.latText)
         lonText = findViewById(R.id.lonText)
         lastNmeaText = findViewById(R.id.lastNmeaText)
+        receiversBadge = findViewById(R.id.receiversBadge)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
 
-        satCountViews = buildSatelliteTable(
-            listOf(
-                Triple("GPS",  Color.parseColor("#22D3EE"), "GPS"),
-                Triple("GLO",  Color.parseColor("#A78BFA"), "GLO"),
-                Triple("BDS",  Color.parseColor("#FB923C"), "BDS"),
-                Triple("GAL",  Color.parseColor("#34D399"), "GAL"),
-                Triple("QZSS", Color.parseColor("#F472B6"), "QZSS"),
-                Triple("OTH",  Color.parseColor("#64748B"), "OTH"),
-            )
-        )
+        buildSatBars()
+        setupSegments()
 
-        systemSpinner.adapter = spinnerAdapter(listOf("WGS-84", "SK-42"))
-        formatSpinner.adapter = spinnerAdapter(listOf("D°", "DM′", "DMS″"))
-
-        val onChanged = { _: Int -> updateUi() }
-        systemSpinner.onItemSelectedListener = simpleListener(onChanged)
-        formatSpinner.onItemSelectedListener = simpleListener(onChanged)
-
-        findViewById<Button>(R.id.broadcastButton).setOnClickListener {
+        findViewById<LinearLayout>(R.id.receiversBtn).setOnClickListener {
             startActivity(Intent(this, ConsumersActivity::class.java))
         }
-
         fixRow.setOnClickListener { showFixPopup() }
 
-        pulsAnim = ObjectAnimator.ofPropertyValuesHolder(
-            fixDot,
-            PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0.2f, 1f),
-            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.4f, 1f),
-            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.4f, 1f)
-        ).apply {
-            duration = 1200
-            repeatCount = ObjectAnimator.INFINITE
-        }
-        pulsAnim.start()
+        // Pulsing ring animation
+        ringAnim = ObjectAnimator.ofPropertyValuesHolder(
+            fixRing,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.5f, 1f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.5f, 1f),
+            PropertyValuesHolder.ofFloat(View.ALPHA, 0.55f, 0.08f, 0.55f)
+        ).apply { duration = 2400; repeatCount = ObjectAnimator.INFINITE }
+        ringAnim.start()
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            == PackageManager.PERMISSION_GRANTED
-        ) startGps() else requestPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED) startGps()
+        else requestPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
 
         uiHandler.post(tickRunnable)
     }
 
-    override fun onResume() { super.onResume(); NmeaHub.refresh(this) }
-
+    override fun onResume() { super.onResume(); NmeaHub.refresh(this); updateBadge() }
     override fun onDestroy() {
         super.onDestroy()
-        pulsAnim.cancel()
+        ringAnim.cancel()
         uiHandler.removeCallbacks(tickRunnable)
         locationManager.removeNmeaListener(nmeaListener)
         locationManager.removeUpdates(locationListener)
@@ -195,79 +167,201 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startGps() {
-        locationManager.requestLocationUpdates(
-            LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper()
-        )
+        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper())
         locationManager.addNmeaListener(nmeaListener, null)
         locationManager.registerGnssStatusCallback(gnssCallback, Handler(Looper.getMainLooper()))
         NmeaHub.refresh(this)
     }
 
-    private fun updateUi() {
-        val age = if (hasFixEver) System.currentTimeMillis() - lastFixTime else Long.MAX_VALUE
+    private fun updateBadge() {
+        val count = NmeaHub.activeConsumerCount(this)
+        receiversBadge.text = count.toString()
+    }
 
-        // State: ok=3D fix fresh, warn=2D or stale, bad=no fix
-        val state = when {
+    private fun currentState(): String {
+        val age = if (hasFixEver) System.currentTimeMillis() - lastFixTime else Long.MAX_VALUE
+        return when {
             !hasFixEver -> "bad"
             age > staleMs -> "stale"
             gnssFixType >= 2 -> "ok"
             else -> "warn"
         }
+    }
 
-        val coordColor = when (state) {
-            "ok" -> Color.parseColor("#34D399")
-            "warn", "stale" -> Color.parseColor("#F59E0B")
-            else -> Color.parseColor("#F87171")
+    private fun updateUi() {
+        val state = currentState()
+        val color = stateColor(state)
+        val colorInt = Color.parseColor(color)
+
+        // Fix label
+        val age = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
+        val total = satCounts.values.sum()
+        fixLabel.text = when (state) {
+            "ok"    -> "3D FIX · $total sats"
+            "warn"  -> "2D FIX · $total sats"
+            "stale" -> "Stale · last fix ${age}s ago"
+            else    -> "No fix"
         }
-        val dotColor = coordColor
-        val fixText = when (state) {
-            "ok" -> "3D FIX"
-            "warn" -> "2D FIX"
-            "stale" -> "STALE"
-            else -> "NO FIX"
-        }
+        fixLabel.setTextColor(colorInt)
 
-        fixLabel.text = fixText
-        fixLabel.setTextColor(coordColor)
-        fixDot.setBackgroundTintList(android.content.res.ColorStateList.valueOf(dotColor))
+        // Fix ring + core color
+        fixRing.setBackgroundTintList(android.content.res.ColorStateList.valueOf(colorInt))
+        fixCore.setBackgroundTintList(android.content.res.ColorStateList.valueOf(colorInt))
 
+        // Ring pulse speed: fast when bad
+        ringAnim.duration = if (state == "bad") 1000 else 2400
+
+        // Coordinates
         if (!hasFixEver) {
-            latText.text = "—"
-            lonText.text = "—"
-            latText.setTextColor(Color.parseColor("#94A3B8"))
-            lonText.setTextColor(Color.parseColor("#94A3B8"))
+            latText.text = "—"; lonText.text = "—"
+            latText.setTextColor(Color.parseColor("#4A6080"))
+            lonText.setTextColor(Color.parseColor("#4A6080"))
             return
         }
-
-        val system = if (systemSpinner.selectedItemPosition == 1) CoordSystem.SK42 else CoordSystem.WGS84
-        val format = when (formatSpinner.selectedItemPosition) {
-            1 -> CoordFormat.DM
-            2 -> CoordFormat.DMS
-            else -> CoordFormat.D
-        }
-        val (lat, lon) = if (system == CoordSystem.SK42) Datum.wgs84ToSk42(lastLat, lastLon)
+        val (lat, lon) = if (coordSystem == CoordSystem.SK42) Datum.wgs84ToSk42(lastLat, lastLon)
                          else Pair(lastLat, lastLon)
+        latText.text = Datum.format(lat, coordFormat)
+        lonText.text = Datum.format(lon, coordFormat)
+        latText.setTextColor(colorInt)
+        lonText.setTextColor(colorInt)
+    }
 
-        latText.text = Datum.format(lat, format)
-        lonText.text = Datum.format(lon, format)
-        val c = if (state == "bad") Color.parseColor("#F87171") else coordColor
-        latText.setTextColor(c)
-        lonText.setTextColor(c)
+    private fun stateColor(state: String) = when (state) {
+        "ok"    -> "#34D399"
+        "warn", "stale" -> "#F59E0B"
+        else    -> "#F87171"
+    }
+
+    private fun updateSatBars() {
+        val systems = listOf("GPS","GLO","BDS","GAL","QZSS","OTH")
+        for (key in systems) {
+            val n = satCounts[key] ?: 0
+            val row = satRows[key] ?: continue
+            row.count.text = n.toString()
+            val pct = (n.toFloat() / row.maxSats).coerceIn(0f, 1f)
+            (row.fill.layoutParams as FrameLayout.LayoutParams).also {
+                it.width = 0
+            }
+            row.fill.post {
+                val parent = row.fill.parent as FrameLayout
+                val w = (parent.width * pct).toInt()
+                row.fill.layoutParams = FrameLayout.LayoutParams(w.coerceAtLeast(0), FrameLayout.LayoutParams.MATCH_PARENT)
+            }
+        }
+    }
+
+    private fun buildSatBars() {
+        val systems = listOf(
+            Triple("GPS",     "#22D3EE", 20),
+            Triple("GLONASS", "#A78BFA", 24),
+            Triple("BeiDou",  "#FB923C", 20),
+            Triple("Galileo", "#34D399", 20),
+            Triple("QZSS",    "#F472B6", 10),
+            Triple("Other",   "#64748B", 10),
+        )
+        val keys = listOf("GPS","GLO","BDS","GAL","QZSS","OTH")
+
+        val dp = resources.displayMetrics.density
+        fun dp(v: Int) = (v * dp + 0.5f).toInt()
+
+        systems.forEachIndexed { i, (name, color, maxN) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(5), 0, dp(5))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            }
+
+            val nameLabel = TextView(this).apply {
+                text = name
+                textSize = 11f
+                setTextColor(Color.parseColor("#94A3B8"))
+                typeface = android.graphics.Typeface.MONOSPACE
+                layoutParams = LinearLayout.LayoutParams(dp(68), LinearLayout.LayoutParams.WRAP_CONTENT)
+            }
+
+            // Track (background bar)
+            val track = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(5), 1f)
+                setBackgroundColor(Color.parseColor("#132235"))
+                val bg = android.graphics.drawable.GradientDrawable()
+                bg.cornerRadius = dp(3).toFloat()
+                bg.setColor(Color.parseColor("#132235"))
+                background = bg
+                clipToOutline = true
+            }
+            // Fill
+            val fill = View(this).apply {
+                layoutParams = FrameLayout.LayoutParams(0, FrameLayout.LayoutParams.MATCH_PARENT)
+                val bg = android.graphics.drawable.GradientDrawable()
+                bg.cornerRadius = dp(3).toFloat()
+                bg.setColor(Color.parseColor(color))
+                background = bg
+            }
+            track.addView(fill)
+
+            val countLabel = TextView(this).apply {
+                text = "0"
+                textSize = 12f
+                setTextColor(Color.parseColor(color))
+                typeface = android.graphics.Typeface.MONOSPACE
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(dp(22), LinearLayout.LayoutParams.WRAP_CONTENT).also { it.marginStart = dp(10) }
+            }
+
+            row.addView(nameLabel)
+            row.addView(track)
+            row.addView(countLabel)
+            satList.addView(row)
+
+            if (i < systems.size - 1) {
+                val spacer = View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4))
+                }
+                satList.addView(spacer)
+            }
+
+            satRows[keys[i]] = SatRow(fill, countLabel, maxN)
+        }
+    }
+
+    private fun setupSegments() {
+        val segSysWgs = findViewById<TextView>(R.id.segSysWgs)
+        val segSysSk  = findViewById<TextView>(R.id.segSysSk)
+        val segFmtD   = findViewById<TextView>(R.id.segFmtD)
+        val segFmtDm  = findViewById<TextView>(R.id.segFmtDm)
+        val segFmtDms = findViewById<TextView>(R.id.segFmtDms)
+
+        fun setActive(views: List<TextView>, active: TextView) {
+            views.forEach {
+                if (it === active) {
+                    it.setTextColor(Color.parseColor("#22D3EE"))
+                    it.setBackgroundResource(R.drawable.bg_seg_active)
+                } else {
+                    it.setTextColor(Color.parseColor("#94A3B8"))
+                    it.background = null
+                }
+            }
+        }
+
+        val sysViews = listOf(segSysWgs, segSysSk)
+        val fmtViews = listOf(segFmtD, segFmtDm, segFmtDms)
+
+        segSysWgs.setOnClickListener { coordSystem = CoordSystem.WGS84; setActive(sysViews, segSysWgs); updateUi() }
+        segSysSk .setOnClickListener { coordSystem = CoordSystem.SK42;  setActive(sysViews, segSysSk);  updateUi() }
+        segFmtD  .setOnClickListener { coordFormat = CoordFormat.D;   setActive(fmtViews, segFmtD);   updateUi() }
+        segFmtDm .setOnClickListener { coordFormat = CoordFormat.DM;  setActive(fmtViews, segFmtDm);  updateUi() }
+        segFmtDms.setOnClickListener { coordFormat = CoordFormat.DMS; setActive(fmtViews, segFmtDms); updateUi() }
     }
 
     private fun showFixPopup() {
-        val age = if (hasFixEver) System.currentTimeMillis() - lastFixTime else Long.MAX_VALUE
-        val state = when {
-            !hasFixEver -> "bad"
-            age > staleMs -> "stale"
-            gnssFixType >= 2 -> "ok"
-            else -> "warn"
-        }
+        val state = currentState()
+        val age = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
         val (title, msg) = when (state) {
-            "ok" -> Pair("3D FIX — Good", "Full 3D position fix.\nFresh signal from GPS constellation.\nCoordinates are accurate.")
-            "warn" -> Pair("2D FIX — Limited", "Only horizontal position available.\nAltitude may be missing or inaccurate.\nAccuracy is reduced.")
-            "stale" -> Pair("STALE — Signal Lost", "Last fix was ${age / 1000}s ago.\nGPS signal may be blocked.\nShowing last known position.")
-            else -> Pair("NO FIX", "No GPS signal.\nMove to open sky.\nWaiting for satellite lock.")
+            "ok"    -> "3D Fix" to "Full 3D position fix.\nLatitude, longitude and altitude are all valid and accurate."
+            "warn"  -> "2D Fix only" to "Horizontal position is valid but altitude cannot be reliably determined.\n\n→ Not enough satellites above horizon\n→ Move to a location with clearer sky view"
+            "stale" -> "Signal temporarily lost" to "Showing last known position. Live fix has not been updated for ${age}s.\n\n→ Obstruction: building, tunnel or dense tree cover\n→ Signal should recover once obstruction clears"
+            else    -> "No satellite fix" to "Unable to determine position.\n\n→ Move to open sky away from buildings\n→ Wait for cold start to complete (up to 60s)\n→ Check that Location permission is granted"
         }
         AlertDialog.Builder(this)
             .setTitle(title)
@@ -275,61 +369,4 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("OK", null)
             .show()
     }
-
-    private fun buildSatelliteTable(systems: List<Triple<String, Int, String>>): Map<String, Pair<TextView, Int>> {
-        val result = mutableMapOf<String, Pair<TextView, Int>>()
-        val rows = systems.chunked(3)
-        for (rowData in rows) {
-            val row = TableRow(this)
-            row.layoutParams = TableLayout.LayoutParams(
-                TableLayout.LayoutParams.MATCH_PARENT, TableLayout.LayoutParams.WRAP_CONTENT
-            )
-            for ((key, color, label) in rowData) {
-                val cell = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(8, 8, 16, 8)
-                }
-                val nameView = TextView(this).apply {
-                    text = label
-                    textSize = 12f
-                    setTextColor(color)
-                    setPadding(0, 0, 8, 0)
-                }
-                val countView = TextView(this).apply {
-                    text = "0"
-                    textSize = 14f
-                    setTextColor(Color.parseColor("#F1F5F9"))
-                }
-                cell.addView(nameView)
-                cell.addView(countView)
-                row.addView(cell)
-                result[key] = Pair(countView, color)
-            }
-            satelliteTable.addView(row)
-        }
-        return result
-    }
-
-    private fun spinnerAdapter(items: List<String>): ArrayAdapter<String> =
-        object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, items) {
-            override fun getView(pos: Int, v: android.view.View?, parent: android.view.ViewGroup): android.view.View =
-                (super.getView(pos, v, parent) as TextView).also {
-                    it.textSize = 13f
-                    it.setTextColor(Color.parseColor("#94A3B8"))
-                    it.setPadding(12, 0, 4, 0)
-                }
-            override fun getDropDownView(pos: Int, v: android.view.View?, parent: android.view.ViewGroup): android.view.View =
-                (super.getDropDownView(pos, v, parent) as TextView).also {
-                    it.textSize = 14f
-                    it.setBackgroundColor(Color.parseColor("#132235"))
-                    it.setTextColor(Color.parseColor("#F1F5F9"))
-                }
-        }
-
-    private fun simpleListener(onChange: (Int) -> Unit) =
-        object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) = onChange(pos)
-            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
-        }
 }

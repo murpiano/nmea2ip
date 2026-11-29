@@ -117,6 +117,10 @@ object NmeaHub {
     }
 
     @Synchronized
+    fun activeConsumerCount(context: Context): Int =
+        ConsumerStore.load(context).count { it.enabled }
+
+    @Synchronized
     fun onNmea(sentence: String) {
         val line = sentence + "\r\n"
         for (link in links.values) link.send(line)
