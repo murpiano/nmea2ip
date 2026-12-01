@@ -28,6 +28,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
@@ -160,6 +161,8 @@ class MainActivity : AppCompatActivity() {
     ) { granted -> if (granted) startGps() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val preferences = getSharedPreferences("settings", MODE_PRIVATE)
+        AppCompatDelegate.setDefaultNightMode(if (preferences.getBoolean("light_theme", false)) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -193,6 +196,9 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<LinearLayout>(R.id.receiversBtn).setOnClickListener {
             startActivity(Intent(this, ConsumersActivity::class.java))
+        }
+        findViewById<TextView>(R.id.settingsBtn).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
         fixRow.setOnClickListener { showFixPopup() }
 
@@ -276,14 +282,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setActiveSource(mode: GnssSourceMode) {
-        val ACCENT = Color.parseColor("#22D3EE")
-        val DIM    = Color.parseColor("#94A3B8")
+        val dim = ContextCompat.getColor(this, R.color.text_secondary)
         listOf(
             srcPhoneBtn    to GnssSourceMode.PHONE,
             srcExternalBtn to GnssSourceMode.EXTERNAL,
             srcCombinedBtn to GnssSourceMode.COMBINED
         ).forEach { (btn, m) ->
-            btn.setTextColor(if (m == mode) ACCENT else DIM)
+            btn.setTextColor(if (m == mode) ContextCompat.getColor(this, R.color.bg) else dim)
+            btn.setTypeface(null, if (m == mode) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            btn.setBackgroundResource(if (m == mode) R.drawable.bg_seg_active else R.drawable.bg_seg)
+            btn.contentDescription = (if (m == mode) getString(R.string.selected_source) else btn.text.toString()) + ": " + btn.text.toString()
         }
     }
 
