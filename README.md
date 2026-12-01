@@ -46,7 +46,7 @@ Or copy the APK manually and open it on the device.
 
 ## Releases
 
-Signed APKs are published in [GitHub Releases](https://github.com/murpiano/nmea2ip/releases). Download the `.apk` and its `.sha256` checksum, verify the checksum if needed, then install the APK manually. Releases are not distributed through Google Play.
+Android APKs and Windows applications are published in [GitHub Releases](https://github.com/murpiano/nmea2ip/releases). Download the `.apk` or `-windows-x64.exe` and its matching `.sha256` checksum. APKs install manually and are not distributed through Google Play. The Windows `.exe` opens the tray receiver directly; it is currently unsigned, so Windows may show an unknown-publisher warning.
 
 ## Permissions
 
@@ -79,7 +79,7 @@ pc/
 
 ### PC receiver in the system tray
 
-The terminal receiver remains available as before. For a small Windows tray application with a right-click menu and settings window:
+The terminal receiver remains available as before. For a small Windows tray application with a right-click menu and settings window, download `nmea2ip-vX.Y.Z-windows-x64.exe` from [GitHub Releases](https://github.com/murpiano/nmea2ip/releases). No Python installation is needed. To run it from source instead:
 
 ```bash
 python -m pip install -r pc/requirements.txt
