@@ -550,8 +550,8 @@ class MainActivity : AppCompatActivity() {
         val segFmtDms = findViewById<TextView>(R.id.segFmtDms)
         fun setActive(views: List<TextView>, active: TextView) {
             views.forEach {
-                if (it === active) { it.setTextColor(Color.parseColor("#22D3EE")); it.setBackgroundResource(R.drawable.bg_seg_active) }
-                else               { it.setTextColor(Color.parseColor("#94A3B8")); it.background = null }
+                if (it === active) { it.setTextColor(ContextCompat.getColor(this, R.color.bg)); it.setBackgroundResource(R.drawable.bg_seg_active) }
+                else               { it.setTextColor(ContextCompat.getColor(this, R.color.text_secondary)); it.background = null }
             }
         }
         val sysViews = listOf(segSysWgs, segSysSk)

@@ -34,7 +34,6 @@
             android:layout_height="48dp"
             android:src="@drawable/ic_settings"
             android:scaleType="center"
-            android:background="@drawable/bg_nav_btn"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="@string/settings" />
@@ -284,7 +283,7 @@
                             android:paddingEnd="13dp"
                             android:paddingTop="7dp"
                             android:paddingBottom="7dp"
-                            android:textColor="@color/accent"
+                            android:textColor="@color/bg"
                             android:background="@drawable/bg_seg_active"
                             android:clickable="true"
                             android:focusable="true" />
@@ -324,7 +323,7 @@
                             android:paddingEnd="13dp"
                             android:paddingTop="7dp"
                             android:paddingBottom="7dp"
-                            android:textColor="@color/accent"
+                            android:textColor="@color/bg"
                             android:background="@drawable/bg_seg_active"
                             android:clickable="true"
                             android:focusable="true" />
