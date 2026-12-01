@@ -1,6 +1,7 @@
 package com.fixpipe.nmeabroadcaster
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.app.PendingIntent
@@ -386,6 +387,7 @@ class MainActivity : AppCompatActivity() {
 
     // --- GPS ---
 
+    @SuppressLint("MissingPermission") // Permission is checked immediately before every location API call below.
     private fun startGps() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) return
