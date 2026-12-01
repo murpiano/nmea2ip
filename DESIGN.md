@@ -53,7 +53,7 @@ Controls use a restrained 6px radius language. The OS owns the native protocol s
 
 ## Components
 
-The tray menu is the canonical access point. Its status item is informational; actions are explicit. The settings form uses inline validation, never a native message dialog. The author line is computed from the current year at runtime (`APP_AUTHOR`) rather than stored as a stale year.
+The tray menu is the canonical access point. Its status item is informational; actions are explicit. The settings form uses inline validation, never a native message dialog. Its footer contains the fixed-palette `Authored by murpiano` component; the complete plaque links to the profile and its cat mark follows the cursor on hover.
 
 ## Do's and Don'ts
 

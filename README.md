@@ -86,7 +86,7 @@ python -m pip install -r pc/requirements.txt
 python pc/nmea_server.py --tray
 ```
 
-Right-click the tray icon to open **Settings**, start or stop reception, or exit. The settings window uses UDP by default on port `10110`; applying settings restarts the receiver when needed. The attribution shown in the window uses the current year automatically.
+Right-click the tray icon to open **Settings**, start or stop reception, or exit. The settings window uses UDP by default on port `10110`; applying settings restarts the receiver when needed. Its interactive **Authored by murpiano** badge links to the author profile and reacts to the cursor.
 
 ## Rough edges
 

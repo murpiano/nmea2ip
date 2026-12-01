@@ -5,12 +5,12 @@ import argparse
 import socket
 import sys
 import threading
-from datetime import date
 from pathlib import Path
+import webbrowser
 
 
 APP_NAME = "NMEA2IP"
-APP_AUTHOR = f"© {date.today().year} murpiano"
+AUTHORED_BY = "Authored by murpiano"
 DEFAULT_PROTOCOL = "udp"
 DEFAULT_PORT = 10110
 
@@ -126,6 +126,138 @@ class NmeaReceiver:
                 print(f"[{host}] {line}")
 
 
+class MurpianoSignature:
+    """Fixed-palette, cursor-reactive authorship component for the settings UI."""
+
+    BACKGROUND = "#eae7df"
+    TEXT = "#272925"
+    CAT = "#000000"
+    GLOW = "#d8b25c"
+    WIDTH = 270
+    HEIGHT = 52
+
+    def __init__(self, app, parent) -> None:
+        self.app = app
+        tk = app.tk
+        self.canvas = tk.Canvas(
+            parent,
+            width=self.WIDTH,
+            height=self.HEIGHT,
+            bg=parent.cget("bg"),
+            highlightthickness=0,
+            bd=0,
+            cursor="hand2",
+            takefocus=1,
+        )
+        self.canvas.create_rectangle(
+            2, 3, self.WIDTH - 2, self.HEIGHT - 3,
+            fill=self.BACKGROUND,
+            outline=self.TEXT,
+            width=1,
+            tags="plaque",
+        )
+        self.canvas.create_text(
+            18, self.HEIGHT / 2,
+            anchor="w",
+            text="Authored by",
+            fill=self.TEXT,
+            font=("Georgia", 11),
+        )
+        self.canvas.create_text(
+            117, self.HEIGHT / 2,
+            anchor="w",
+            text="murpiano",
+            fill=self.TEXT,
+            font=("Georgia", 11, "bold"),
+            tags="name",
+        )
+        self.canvas.create_line(
+            212, 32, 198, 27,
+            fill=self.CAT,
+            width=4,
+            capstyle="round",
+            state="hidden",
+            tags="paw",
+        )
+        self.cat_x = 237.0
+        self.target_x = self.cat_x
+        self.photo = self._load_mark()
+        self.canvas.create_image(self.cat_x, 27, image=self.photo, tags="cat")
+        self.hovered = False
+        self.focused = False
+        self.animation = None
+        self.canvas.bind("<Enter>", self._enter)
+        self.canvas.bind("<Motion>", self._move)
+        self.canvas.bind("<Leave>", self._leave)
+        self.canvas.bind("<FocusIn>", lambda _: self._set_active(True))
+        self.canvas.bind("<FocusOut>", lambda _: self._set_active(False))
+        self.canvas.bind("<Button-1>", self._open_profile)
+        self.canvas.bind("<Return>", self._open_profile)
+        self.canvas.bind("<space>", self._open_profile)
+
+    def widget(self):
+        return self.canvas
+
+    def _load_mark(self):
+        mark = Path(__file__).resolve().parent / "assets" / "murpiano-icon-mark.png"
+        image = self.app.Image.open(mark).convert("RGBA")
+        image.thumbnail((38, 44), self.app.Image.Resampling.LANCZOS)
+        return self.app.ImageTk.PhotoImage(image)
+
+    def _enter(self, event) -> None:
+        self.hovered = True
+        self._aim(event.x)
+        self._set_active(True)
+
+    def _move(self, event) -> None:
+        self._aim(event.x)
+
+    def _leave(self, _event) -> None:
+        self.hovered = False
+        self._set_active(self.focused)
+
+    def _aim(self, pointer_x: int) -> None:
+        self.target_x = max(207.0, min(242.0, pointer_x + 12.0))
+
+    def _set_active(self, active: bool) -> None:
+        self.focused = active and not self.hovered
+        if active:
+            self.canvas.itemconfigure("paw", state="normal")
+            self._tick()
+        else:
+            self.target_x = 237.0
+            self.canvas.itemconfigure("paw", state="hidden")
+            self.canvas.itemconfigure("plaque", outline=self.TEXT, width=1)
+            self.canvas.coords("name", 117, self.HEIGHT / 2)
+
+    def _tick(self) -> None:
+        if self.animation is not None:
+            return
+
+        def frame() -> None:
+            self.animation = None
+            self.cat_x += (self.target_x - self.cat_x) * 0.28
+            self.canvas.coords("cat", self.cat_x, 27)
+            if self.hovered or self.focused:
+                reach = max(190.0, min(self.cat_x - 14.0, self.target_x - 8.0))
+                self.canvas.coords("paw", self.cat_x - 9, 33, reach, 28)
+                glow = self.GLOW if int(self.cat_x * 3) % 2 else self.TEXT
+                self.canvas.itemconfigure("plaque", outline=glow, width=2)
+                self.canvas.coords("name", 117, self.HEIGHT / 2 + 1)
+                self.animation = self.canvas.after(32, frame)
+            elif abs(self.target_x - self.cat_x) > 0.4:
+                self.animation = self.canvas.after(32, frame)
+            else:
+                self.canvas.itemconfigure("plaque", outline=self.TEXT, width=1)
+                self.canvas.coords("name", 117, self.HEIGHT / 2)
+
+        frame()
+
+    @staticmethod
+    def _open_profile(_event) -> None:
+        webbrowser.open_new_tab("https://github.com/murpiano")
+
+
 class TrayReceiverApp:
     COLORS = {
         "ink": "#07182D", "surface": "#0D2745", "surface_alt": "#123555",
@@ -138,10 +270,11 @@ class TrayReceiverApp:
             import tkinter as tk
             from tkinter import ttk
             import pystray
-            from PIL import Image, ImageDraw
+            from PIL import Image, ImageDraw, ImageTk
         except ImportError as exc:
             raise RuntimeError("Для режима трея: python -m pip install -r pc/requirements.txt") from exc
-        self.tk, self.ttk, self.pystray, self.Image, self.ImageDraw = tk, ttk, pystray, Image, ImageDraw
+        self.tk, self.ttk, self.pystray = tk, ttk, pystray
+        self.Image, self.ImageDraw, self.ImageTk = Image, ImageDraw, ImageTk
         self.root = tk.Tk()
         self.root.withdraw()
         self.protocol = tk.StringVar(value=protocol.upper())
@@ -220,7 +353,10 @@ class TrayReceiverApp:
         actions.pack(fill="x", side="bottom")
         tk.Button(actions, text="Скрыть", command=self.hide_settings, bg=c["ink"], fg=c["text"], activebackground=c["surface_alt"], activeforeground=c["text"], relief="flat", padx=16, pady=9).pack(side="right")
         tk.Button(actions, text="Применить и запустить", command=self.apply_settings, bg=c["accent"], fg=c["ink"], activebackground=c["accent_active"], activeforeground=c["ink"], relief="flat", font=("Segoe UI Semibold", 10), padx=18, pady=9, cursor="hand2").pack(side="right", padx=(0, 10))
-        tk.Label(self.window, text=APP_AUTHOR, bg=c["surface"], fg=c["muted"], anchor="e", padx=28, pady=9, font=("Segoe UI", 9)).pack(fill="x", side="bottom")
+        signature_footer = tk.Frame(self.window, bg=c["surface"], padx=28, pady=8)
+        signature_footer.pack(fill="x", side="bottom")
+        self.authorship_signature = MurpianoSignature(self, signature_footer)
+        self.authorship_signature.widget().pack(anchor="e")
 
     def apply_settings(self) -> None:
         try:
@@ -276,7 +412,7 @@ if __name__ == "__main__":
     parser.add_argument("--about", action="store_true", help="показать сведения об авторстве")
     args = parser.parse_args()
     if args.about:
-        print(f"{APP_NAME} — {APP_AUTHOR}")
+        print(f"{APP_NAME} — {AUTHORED_BY}: https://github.com/murpiano")
         sys.exit(0)
     if not 1 <= args.port <= 65535:
         parser.error("--port должен быть от 1 до 65535")
