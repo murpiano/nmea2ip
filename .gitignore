@@ -23,9 +23,6 @@ local.properties
 __pycache__/
 *.pyc
 *.pyo
-pc/build/
-pc/dist/
-pc/*.spec
 
 # Node
 node_modules/
