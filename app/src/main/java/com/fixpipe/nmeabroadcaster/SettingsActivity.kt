@@ -1,12 +1,13 @@
 package com.fixpipe.nmeabroadcaster
 
-import android.animation.ObjectAnimator
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -46,17 +47,24 @@ class SettingsActivity : AppCompatActivity() {
         content.addView(settingRow(getString(R.string.settings_palette), if (prefs.getBoolean("light_theme", false)) getString(R.string.settings_light) else getString(R.string.settings_dark), primary, secondary) { chooseTheme() })
         content.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) })
 
-        val signature = TextView(this).apply {
-            text = "🐈  ${getString(R.string.authored_by)}  ♫"
-            textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#272925")); setPadding(dp(16), dp(15), dp(16), dp(15))
-            background = rounded(Color.parseColor("#EAE7DF"), Color.parseColor("#272925"), 18)
-            contentDescription = "${getString(R.string.authored_by)} — GitHub"
-            setOnClickListener { animateSignature(this) }
+        val signature = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            setBackgroundColor(0x00000000)
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val url = request?.url?.toString() ?: return false
+                    if (url.startsWith("https://github.com")) {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        return true
+                    }
+                    return false
+                }
+            }
+            loadUrl("file:///android_asset/murpiano_signature.html")
         }
-        content.addView(signature, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
+        content.addView(signature, LinearLayout.LayoutParams(-1, dp(72)))
         root.addView(ScrollView(this).apply { addView(content); layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) })
         setContentView(root)
-        signature.post { wakeSignature(signature) }
     }
 
     private fun sectionTitle(text: String, color: Int) = TextView(this).apply { this.text = text.uppercase(); textSize = 11f; letterSpacing = .1f; setTextColor(color); setPadding(0, 0, 0, dp(8)) }
@@ -79,10 +87,5 @@ class SettingsActivity : AppCompatActivity() {
         AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog).setSingleChoiceItems(arrayOf(getString(R.string.settings_dark), getString(R.string.settings_light)), if (prefs.getBoolean("light_theme", false)) 1 else 0) { dialog, choice ->
             prefs.edit().putBoolean("light_theme", choice == 1).apply(); AppCompatDelegate.setDefaultNightMode(if (choice == 1) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES); dialog.dismiss()
         }.show()
-    }
-    private fun wakeSignature(view: View) { if (android.animation.ValueAnimator.areAnimatorsEnabled()) ObjectAnimator.ofFloat(view, View.ALPHA, .6f, 1f).apply { duration = 700; start() } }
-    private fun animateSignature(view: View) {
-        if (android.animation.ValueAnimator.areAnimatorsEnabled()) ObjectAnimator.ofFloat(view, View.ROTATION, 0f, -3f, 3f, -3f, 0f).apply { duration = 720; start() }
-        view.postDelayed({ startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/murpiano"))) }, 2000)
     }
 }
