@@ -10,9 +10,16 @@ import webbrowser
 
 
 APP_NAME = "NMEA2IP"
+APP_VERSION = "1.1.0"
 AUTHORED_BY = "Authored by murpiano"
 DEFAULT_PROTOCOL = "udp"
 DEFAULT_PORT = 10110
+
+
+def bundled_path(relative_path: str) -> Path:
+    """Return a project asset path in source and PyInstaller builds."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    return base / relative_path
 
 
 def run_udp(port: int) -> None:
@@ -199,7 +206,7 @@ class MurpianoSignature:
         return self.canvas
 
     def _load_mark(self):
-        mark = Path(__file__).resolve().parent / "assets" / "murpiano-icon-mark.png"
+        mark = bundled_path("pc/assets/murpiano-icon-mark.png")
         image = self.app.Image.open(mark).convert("RGBA")
         image.thumbnail((38, 44), self.app.Image.Resampling.LANCZOS)
         return self.app.ImageTk.PhotoImage(image)
@@ -286,7 +293,7 @@ class TrayReceiverApp:
         self.icon = pystray.Icon("nmea2ip", self._tray_image(), APP_NAME, self._menu())
 
     def _tray_image(self):
-        logo = Path(__file__).resolve().parents[1] / "resources" / "logo.png"
+        logo = bundled_path("resources/logo.png")
         try:
             return self.Image.open(logo).convert("RGBA").resize((64, 64))
         except OSError:
@@ -409,15 +416,16 @@ if __name__ == "__main__":
     parser.add_argument("--proto", choices=["udp", "tcp"], default=DEFAULT_PROTOCOL)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--tray", action="store_true", help="запустить приложение в системном трее")
+    parser.add_argument("--terminal", action="store_true", help="запустить приём в терминале")
     parser.add_argument("--about", action="store_true", help="показать сведения об авторстве")
     args = parser.parse_args()
     if args.about:
-        print(f"{APP_NAME} — {AUTHORED_BY}: https://github.com/murpiano")
+        print(f"{APP_NAME} {APP_VERSION} — {AUTHORED_BY}: https://github.com/murpiano")
         sys.exit(0)
     if not 1 <= args.port <= 65535:
         parser.error("--port должен быть от 1 до 65535")
     try:
-        if args.tray:
+        if args.tray or (getattr(sys, "frozen", False) and not args.terminal):
             TrayReceiverApp(args.proto, args.port).run()
         elif args.proto == "udp":
             run_udp(args.port)
