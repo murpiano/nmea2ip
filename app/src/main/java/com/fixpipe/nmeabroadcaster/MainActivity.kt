@@ -570,40 +570,114 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density + .5f).toInt()
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(4), dp(24), dp(16))
+        val accent   = ContextCompat.getColor(this, R.color.accent)
+        val bgCol    = ContextCompat.getColor(this, R.color.bg)
+        val surface2 = ContextCompat.getColor(this, R.color.surface2)
+        val border   = ContextCompat.getColor(this, R.color.divider)
+        val secondary = ContextCompat.getColor(this, R.color.text_secondary)
+        val muted    = ContextCompat.getColor(this, R.color.text_muted)
+        val primary  = ContextCompat.getColor(this, R.color.text_primary)
+
+        fun rounded(fill: Int, stroke: Int, radius: Int) =
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(fill); setStroke(dp(1), stroke); cornerRadius = dp(radius).toFloat()
+            }
+
+        fun segToggle(options: List<String>, selectedIdx: Int, onSelect: (Int) -> Unit): LinearLayout {
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                background = rounded(surface2, border, 10)
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+            }
+            val buttons = mutableListOf<TextView>()
+            options.forEachIndexed { index, label ->
+                val btn = TextView(this).apply {
+                    text = label; textSize = 13f; gravity = Gravity.CENTER
+                    setPadding(dp(14), dp(7), dp(14), dp(7))
+                    isClickable = true; isFocusable = true
+                }
+                btn.background = if (index == selectedIdx) rounded(accent, accent, 8) else null
+                btn.setTextColor(if (index == selectedIdx) bgCol else secondary)
+                btn.setOnClickListener {
+                    buttons.forEachIndexed { i, b ->
+                        b.background = if (i == index) rounded(accent, accent, 8) else null
+                        b.setTextColor(if (i == index) bgCol else secondary)
+                    }
+                    onSelect(index)
+                }
+                buttons.add(btn)
+                container.addView(btn)
+            }
+            return container
         }
 
         fun sectionLabel(text: String) = TextView(this).apply {
             this.text = text; textSize = 11f; letterSpacing = .1f
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_muted))
-            setPadding(0, dp(14), 0, dp(6))
+            setTextColor(muted); setPadding(0, 0, 0, dp(6))
         }
 
-        root.addView(sectionLabel(getString(R.string.settings_language).uppercase()))
-        val langGroup = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
-        val langEnId = View.generateViewId(); val langRuId = View.generateViewId()
-        langGroup.addView(android.widget.RadioButton(this).apply {
-            id = langEnId; text = getString(R.string.settings_language_english); textSize = 15f; isChecked = !isRu
+        // Header row: title + ✕ close (reference set after dialog.create())
+        var dismissFn: (() -> Unit)? = null
+        val closeBtn = TextView(this).apply {
+            text = "✕"; textSize = 20f; gravity = Gravity.CENTER
+            setTextColor(secondary)
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            setOnClickListener { dismissFn?.invoke() }
+        }
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(16))
+        }
+        headerRow.addView(TextView(this).apply {
+            text = getString(R.string.settings); textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(primary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
-        langGroup.addView(android.widget.RadioButton(this).apply {
-            id = langRuId; text = getString(R.string.settings_language_russian); textSize = 15f; isChecked = isRu
-        })
-        root.addView(langGroup)
+        headerRow.addView(closeBtn)
 
-        root.addView(sectionLabel(getString(R.string.settings_palette).uppercase()))
-        val themeGroup = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
-        val themeDarkId = View.generateViewId(); val themeLightId = View.generateViewId()
-        themeGroup.addView(android.widget.RadioButton(this).apply {
-            id = themeDarkId; text = getString(R.string.settings_dark); textSize = 15f; isChecked = !isLight
-        })
-        themeGroup.addView(android.widget.RadioButton(this).apply {
-            id = themeLightId; text = getString(R.string.settings_light); textSize = 15f; isChecked = isLight
-        })
-        root.addView(themeGroup)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(4), dp(20), dp(16))
+        }
+        root.addView(headerRow)
 
-        val sigContainer = FrameLayout(this).apply { setPadding(0, dp(16), 0, 0) }
+        // Language + Theme controls in one horizontal row
+        val controlsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(20))
+        }
+
+        val langGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        langGroup.addView(sectionLabel(getString(R.string.settings_language).uppercase()))
+        val langToggle = segToggle(
+            listOf(getString(R.string.settings_language_russian), getString(R.string.settings_language_english)),
+            if (isRu) 0 else 1
+        ) { choice ->
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (choice == 0) "ru" else "en"))
+            dismissFn?.invoke()
+        }
+        langGroup.addView(langToggle)
+        controlsRow.addView(langGroup, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        controlsRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(16), 1) })
+
+        val themeGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
+        themeGroup.addView(sectionLabel(getString(R.string.settings_palette).uppercase()).apply { gravity = Gravity.END })
+        val themeToggle = segToggle(
+            listOf(getString(R.string.settings_dark), getString(R.string.settings_light)),
+            if (isLight) 1 else 0
+        ) { choice ->
+            val light = choice == 1
+            prefs.edit().putBoolean("light_theme", light).apply()
+            AppCompatDelegate.setDefaultNightMode(if (light) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES)
+            dismissFn?.invoke()
+        }
+        themeGroup.addView(themeToggle)
+        controlsRow.addView(themeGroup, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        root.addView(controlsRow)
+
+        // Authorship — full width of dialog content, HTML internally constrains to 90%
         val sig = WebView(this).apply {
             settings.javaScriptEnabled = true
             setBackgroundColor(0x00000000)
@@ -618,27 +692,13 @@ class MainActivity : AppCompatActivity() {
             }
             loadUrl("file:///android_asset/murpiano_signature.html")
         }
-        sigContainer.addView(sig, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(72)))
-        root.addView(sigContainer)
+        root.addView(sig, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
 
         val dialog = AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog)
-            .setTitle(getString(R.string.settings))
             .setView(root)
-            .setPositiveButton("OK", null)
             .create()
         dialog.show()
-
-        langGroup.setOnCheckedChangeListener { _, checkedId ->
-            val tag = if (checkedId == langRuId) "ru" else "en"
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-            dialog.dismiss()
-        }
-        themeGroup.setOnCheckedChangeListener { _, checkedId ->
-            val light = checkedId == themeLightId
-            prefs.edit().putBoolean("light_theme", light).apply()
-            AppCompatDelegate.setDefaultNightMode(if (light) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES)
-            dialog.dismiss()
-        }
+        dismissFn = { dialog.dismiss() }
     }
 
     private fun showFixPopup() {
