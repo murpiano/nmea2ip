@@ -35,7 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nmea2ip-windows-x64
-          path: pc/dist/NMEA2IP.exe
+          path: dist/NMEA2IP.exe
           if-no-files-found: error
 
   release:
