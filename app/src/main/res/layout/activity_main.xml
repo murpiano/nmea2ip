@@ -28,19 +28,22 @@
             android:letterSpacing="0.12"
             android:textColor="@color/accent" />
 
-        <TextView
+        <ImageView
             android:id="@+id/settingsBtn"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginEnd="8dp"
-            android:gravity="center"
-            android:text="⚙"
-            android:textSize="22sp"
-            android:textColor="@color/text_secondary"
+            android:src="@drawable/ic_settings"
+            android:scaleType="center"
             android:background="@drawable/bg_nav_btn"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="@string/settings" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical|end">
 
         <LinearLayout
             android:id="@+id/receiversBtn"
@@ -78,6 +81,7 @@
                 android:paddingBottom="2dp"
                 android:fontFamily="monospace" />
         </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Source selector -->
@@ -101,11 +105,14 @@
             <TextView
                 android:id="@+id/srcPhone"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="wrap_content"
+                android:minHeight="34dp"
                 android:layout_weight="1"
                 android:text="@string/source_phone"
                 android:textSize="12sp"
                 android:gravity="center"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:textColor="@color/text_secondary"
                 android:background="@drawable/bg_seg" />
 
@@ -116,11 +123,14 @@
             <TextView
                 android:id="@+id/srcExternal"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="wrap_content"
+                android:minHeight="34dp"
                 android:layout_weight="1"
                 android:text="@string/source_external"
                 android:textSize="12sp"
                 android:gravity="center"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:textColor="@color/text_secondary"
                 android:background="@drawable/bg_seg" />
 
@@ -131,11 +141,14 @@
             <TextView
                 android:id="@+id/srcCombined"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="wrap_content"
+                android:minHeight="34dp"
                 android:layout_weight="1"
                 android:text="@string/source_combined"
                 android:textSize="12sp"
                 android:gravity="center"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:textColor="@color/text_secondary"
                 android:background="@drawable/bg_seg" />
         </LinearLayout>
@@ -151,7 +164,7 @@
             android:fontFamily="monospace"
             android:textColor="@color/text_muted"
             android:gravity="center"
-            android:visibility="gone" />
+            android:visibility="visible" />
     </LinearLayout>
 
     <!-- Scrollable body -->

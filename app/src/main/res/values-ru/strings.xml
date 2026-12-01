@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">nmea2ip</string><string name="title_app">NMEA2IP</string><string name="receivers">Получатели </string><string name="settings">Настройки</string>
-    <string name="source_phone">📱 Телефон</string><string name="source_external">🔌 Внешний</string><string name="source_combined">⚡ Комбинированный</string>
+    <string name="source_phone">📱 Телефон</string><string name="source_external">🔌 Внешний</string><string name="source_combined">⚡ Комплексный</string>
     <string name="settings_language">Язык</string><string name="settings_palette">Цветовая палитра</string><string name="settings_light">Светлая</string><string name="settings_dark">Тёмно-синяя</string>
     <string name="settings_language_english">English</string><string name="settings_language_russian">Русский</string><string name="authored_by">Авторство murpiano</string>
     <string name="selected_source">Выбранный источник</string>

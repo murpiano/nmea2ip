@@ -27,10 +27,15 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -66,6 +71,12 @@ class MainActivity : AppCompatActivity() {
     private var gnssFixType = 0
     private val satCounts = mutableMapOf("GPS" to 0,"GLO" to 0,"BDS" to 0,"GAL" to 0,"QZSS" to 0,"OTH" to 0)
     private val staleMs = 5000L
+
+    private val enabledConstellations: MutableSet<String> by lazy {
+        getSharedPreferences("settings", MODE_PRIVATE)
+            .getStringSet("gnss_filter", null)?.toMutableSet()
+            ?: mutableSetOf("GPS","GLO","BDS","GAL","QZSS","OTH")
+    }
 
     private val batchBuilder = StringBuilder()
     private val batchFlushRunnable = Runnable {
@@ -190,16 +201,17 @@ class MainActivity : AppCompatActivity() {
         NmeaSourceManager.onExternalFix = { fix -> uiHandler.post { applyExternalFix(fix) } }
         NmeaSourceManager.onWinnerChanged = { winner ->
             uiHandler.post {
-                val label = if (winner == GnssSourceMode.EXTERNAL) "⚡ External" else "⚡ Phone"
-                usbStatusText.text = "Active: $label"
+                usbStatusText.text = if (winner == GnssSourceMode.EXTERNAL)
+                    getString(R.string.source_external) else getString(R.string.source_phone)
+                usbStatusText.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
             }
         }
 
         findViewById<LinearLayout>(R.id.receiversBtn).setOnClickListener {
             startActivity(Intent(this, ConsumersActivity::class.java))
         }
-        findViewById<TextView>(R.id.settingsBtn).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+        findViewById<View>(R.id.settingsBtn).setOnClickListener {
+            showSettingsDialog()
         }
         fixRow.setOnClickListener { showFixPopup() }
 
@@ -251,6 +263,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupSourceSelector() {
         setActiveSource(GnssSourceMode.PHONE)
+        usbStatusText.text = android.os.Build.MODEL
         srcPhoneBtn.setOnClickListener    { switchSource(GnssSourceMode.PHONE)    }
         srcExternalBtn.setOnClickListener { switchSource(GnssSourceMode.EXTERNAL) }
         srcCombinedBtn.setOnClickListener { switchSource(GnssSourceMode.COMBINED) }
@@ -262,21 +275,22 @@ class MainActivity : AppCompatActivity() {
         setActiveSource(mode)
         when (mode) {
             GnssSourceMode.PHONE -> {
-                usbStatusText.visibility = View.GONE
+                usbStatusText.text = android.os.Build.MODEL
+                usbStatusText.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
                 stopUsbReader()
-                // Reset to phone data
                 hasFixEver = false; gnssFixType = 0
             }
             GnssSourceMode.EXTERNAL -> {
-                usbStatusText.visibility = View.VISIBLE
+                usbStatusText.text = "USB: no device"
+                usbStatusText.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
                 hasFixEver = false; gnssFixType = 0
                 satCounts.keys.forEach { satCounts[it] = 0 }
                 updateSatBars()
                 tryConnectAnyUsb()
             }
             GnssSourceMode.COMBINED -> {
-                usbStatusText.visibility = View.VISIBLE
-                usbStatusText.text = "Active: Phone"
+                usbStatusText.text = getString(R.string.source_phone)
+                usbStatusText.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
                 tryConnectAnyUsb()
             }
         }
@@ -289,9 +303,8 @@ class MainActivity : AppCompatActivity() {
             srcExternalBtn to GnssSourceMode.EXTERNAL,
             srcCombinedBtn to GnssSourceMode.COMBINED
         ).forEach { (btn, m) ->
-            btn.setTextColor(if (m == mode) ContextCompat.getColor(this, R.color.bg) else dim)
+            btn.setTextColor(if (m == mode) ContextCompat.getColor(this, R.color.accent) else dim)
             btn.setTypeface(null, if (m == mode) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            btn.setBackgroundResource(if (m == mode) R.drawable.bg_seg_active else R.drawable.bg_seg)
             btn.contentDescription = (if (m == mode) getString(R.string.selected_source) else btn.text.toString()) + ": " + btn.text.toString()
         }
     }
@@ -362,7 +375,6 @@ class MainActivity : AppCompatActivity() {
         usbConnected = connected
         uiHandler.post {
             if (NmeaSourceManager.mode != GnssSourceMode.PHONE) {
-                usbStatusText.visibility = View.VISIBLE
                 usbStatusText.text = text
                 usbStatusText.setTextColor(
                     if (connected) Color.parseColor("#34D399") else Color.parseColor("#94A3B8")
@@ -416,7 +428,7 @@ class MainActivity : AppCompatActivity() {
         val color    = stateColor(state)
         val colorInt = Color.parseColor(color)
         val age      = if (hasFixEver) (System.currentTimeMillis() - lastFixTime) / 1000 else 0
-        val total    = satCounts.values.sum()
+        val total    = satCounts.filter { it.key in enabledConstellations }.values.sum()
         fixLabel.text = when (state) {
             "ok"    -> "3D FIX · $total sats"
             "warn"  -> "2D FIX · $total sats"
@@ -508,7 +520,18 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.END
                 layoutParams = LinearLayout.LayoutParams(dp(22), LinearLayout.LayoutParams.WRAP_CONTENT).also { it.marginStart = dp(10) }
             }
-            row.addView(nameLabel); row.addView(track); row.addView(countLabel)
+            val checkbox = android.widget.CheckBox(this).apply {
+                isChecked = keys[i] in enabledConstellations
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(color))
+                layoutParams = LinearLayout.LayoutParams(dp(32), LinearLayout.LayoutParams.WRAP_CONTENT)
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) enabledConstellations.add(keys[i]) else enabledConstellations.remove(keys[i])
+                    getSharedPreferences("settings", MODE_PRIVATE)
+                        .edit().putStringSet("gnss_filter", enabledConstellations).apply()
+                    updateUi()
+                }
+            }
+            row.addView(checkbox); row.addView(nameLabel); row.addView(track); row.addView(countLabel)
             satList.addView(row)
             if (i < systems.size - 1) {
                 satList.addView(View(this).apply {
@@ -538,6 +561,84 @@ class MainActivity : AppCompatActivity() {
         segFmtD  .setOnClickListener { coordFormat = CoordFormat.D;   setActive(fmtViews, segFmtD);   updateUi() }
         segFmtDm .setOnClickListener { coordFormat = CoordFormat.DM;  setActive(fmtViews, segFmtDm);  updateUi() }
         segFmtDms.setOnClickListener { coordFormat = CoordFormat.DMS; setActive(fmtViews, segFmtDms); updateUi() }
+    }
+
+    private fun showSettingsDialog() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val isLight = prefs.getBoolean("light_theme", false)
+        val isRu = AppCompatDelegate.getApplicationLocales().toLanguageTags().startsWith("ru")
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density + .5f).toInt()
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(4), dp(24), dp(16))
+        }
+
+        fun sectionLabel(text: String) = TextView(this).apply {
+            this.text = text; textSize = 11f; letterSpacing = .1f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_muted))
+            setPadding(0, dp(14), 0, dp(6))
+        }
+
+        root.addView(sectionLabel(getString(R.string.settings_language).uppercase()))
+        val langGroup = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
+        val langEnId = View.generateViewId(); val langRuId = View.generateViewId()
+        langGroup.addView(android.widget.RadioButton(this).apply {
+            id = langEnId; text = getString(R.string.settings_language_english); textSize = 15f; isChecked = !isRu
+        })
+        langGroup.addView(android.widget.RadioButton(this).apply {
+            id = langRuId; text = getString(R.string.settings_language_russian); textSize = 15f; isChecked = isRu
+        })
+        root.addView(langGroup)
+
+        root.addView(sectionLabel(getString(R.string.settings_palette).uppercase()))
+        val themeGroup = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
+        val themeDarkId = View.generateViewId(); val themeLightId = View.generateViewId()
+        themeGroup.addView(android.widget.RadioButton(this).apply {
+            id = themeDarkId; text = getString(R.string.settings_dark); textSize = 15f; isChecked = !isLight
+        })
+        themeGroup.addView(android.widget.RadioButton(this).apply {
+            id = themeLightId; text = getString(R.string.settings_light); textSize = 15f; isChecked = isLight
+        })
+        root.addView(themeGroup)
+
+        val sigContainer = FrameLayout(this).apply { setPadding(0, dp(16), 0, 0) }
+        val sig = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            setBackgroundColor(0x00000000)
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val url = request?.url?.toString() ?: return false
+                    if (url.startsWith("https://")) {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))); return true
+                    }
+                    return false
+                }
+            }
+            loadUrl("file:///android_asset/murpiano_signature.html")
+        }
+        sigContainer.addView(sig, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(72)))
+        root.addView(sigContainer)
+
+        val dialog = AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog)
+            .setTitle(getString(R.string.settings))
+            .setView(root)
+            .setPositiveButton("OK", null)
+            .create()
+        dialog.show()
+
+        langGroup.setOnCheckedChangeListener { _, checkedId ->
+            val tag = if (checkedId == langRuId) "ru" else "en"
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+            dialog.dismiss()
+        }
+        themeGroup.setOnCheckedChangeListener { _, checkedId ->
+            val light = checkedId == themeLightId
+            prefs.edit().putBoolean("light_theme", light).apply()
+            AppCompatDelegate.setDefaultNightMode(if (light) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES)
+            dialog.dismiss()
+        }
     }
 
     private fun showFixPopup() {
