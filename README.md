@@ -44,6 +44,10 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 Or copy the APK manually and open it on the device.
 
+## Releases
+
+Signed APKs are published in [GitHub Releases](https://github.com/murpiano/nmea2ip/releases). Download the `.apk` and its `.sha256` checksum, verify the checksum if needed, then install the APK manually. Releases are not distributed through Google Play.
+
 ## Permissions
 
 | Permission | Why |
