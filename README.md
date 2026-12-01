@@ -6,7 +6,7 @@ Streams NMEA sentences from a phone or external USB GNSS receiver to any device 
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[What you can do](#what-you-can-do) · [How it works](#how-it-works) · [Build from source](#build-from-source) · [Permissions](#permissions) · [Rough edges](#rough-edges)
+[What you can do](#what-you-can-do) · [How it works](#how-it-works) · [Run locally](#run-locally) · [Permissions](#permissions) · [Rough edges](#rough-edges)
 
 ## What you can do
 
@@ -26,7 +26,7 @@ Three modes are available from the selector row in the main screen. **Phone** us
 
 `Datum` converts WGS-84 to SK-42 using the Molodensky method with the standard shift parameters (DX = −23.92 m, DY = 141.27 m, DZ = 80.9 m) and renders the result in D, DM, or DMS notation.
 
-## Build from source
+## Run locally
 
 Requires Android SDK and a device or emulator running API 26 (Android 8.0) or newer.
 
@@ -73,8 +73,20 @@ app/src/main/java/com/fixpipe/nmeabroadcaster/
 ├── ConsumerStore.kt        SharedPreferences persistence for recipients
 └── Datum.kt                WGS-84 → SK-42 conversion and coordinate formatting
 pc/
-└── nmea_server.py          Python utility: receive NMEA sentences on the PC side
+├── nmea_server.py          Python utility: receive NMEA sentences on the PC side
+└── requirements.txt        Dependencies for the optional Windows tray interface
 ```
+
+### PC receiver in the system tray
+
+The terminal receiver remains available as before. For a small Windows tray application with a right-click menu and settings window:
+
+```bash
+python -m pip install -r pc/requirements.txt
+python pc/nmea_server.py --tray
+```
+
+Right-click the tray icon to open **Settings**, start or stop reception, or exit. The settings window uses UDP by default on port `10110`; applying settings restarts the receiver when needed. The attribution shown in the window uses the current year automatically.
 
 ## Rough edges
 
