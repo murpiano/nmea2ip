@@ -12,10 +12,10 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import java.util.UUID
 
 class ConsumersActivity : AppCompatActivity() {
@@ -160,7 +160,7 @@ class ConsumersActivity : AppCompatActivity() {
         }
 
         // Toggle switch
-        val toggle = Switch(this).apply {
+        val toggle = SwitchCompat(this).apply {
             isChecked = consumer.enabled
             thumbTintList = android.content.res.ColorStateList.valueOf(if (consumer.enabled) ACCENT else TEXT2)
             trackTintList = android.content.res.ColorStateList.valueOf(if (consumer.enabled) Color.argb(80, 34, 211, 238) else SURFACE2)
