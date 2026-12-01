@@ -9,6 +9,7 @@
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/nmea2ip"
+        android:roundIcon="@mipmap/nmea2ip"
         android:theme="@style/Theme.Nmea2ip"
         android:allowBackup="false"
         android:fullBackupContent="false"
