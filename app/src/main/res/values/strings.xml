@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">nmea2ip</string>
+    <string name="title_app">NMEA2IP</string>
+    <string name="receivers">Receivers </string>
+    <string name="settings">Settings</string>
+    <string name="source_phone">📱 Phone</string>
+    <string name="source_external">🔌 External</string>
+    <string name="source_combined">⚡ Combined</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_palette">Colour palette</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark blue</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="authored_by">Authored by murpiano</string>
+    <string name="selected_source">Selected source</string>
 </resources>

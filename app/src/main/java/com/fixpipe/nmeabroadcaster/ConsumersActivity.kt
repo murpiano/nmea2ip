@@ -23,14 +23,14 @@ class ConsumersActivity : AppCompatActivity() {
     private lateinit var listLayout: LinearLayout
     private lateinit var consumers: MutableList<Consumer>
 
-    private val BG       = Color.parseColor("#07101E")
-    private val SURFACE  = Color.parseColor("#0D1929")
-    private val SURFACE2 = Color.parseColor("#132235")
-    private val BORDER   = Color.parseColor("#1A2D45")
-    private val ACCENT   = Color.parseColor("#22D3EE")
-    private val TEXT     = Color.parseColor("#CBD5E1")
-    private val TEXT2    = Color.parseColor("#94A3B8")
-    private val MUTED    = Color.parseColor("#4A6080")
+    private val BG get() = getColor(R.color.bg)
+    private val SURFACE get() = getColor(R.color.surface)
+    private val SURFACE2 get() = getColor(R.color.surface2)
+    private val BORDER get() = getColor(R.color.divider)
+    private val ACCENT get() = getColor(R.color.accent)
+    private val TEXT get() = getColor(R.color.text_primary)
+    private val TEXT2 get() = getColor(R.color.text_secondary)
+    private val MUTED get() = getColor(R.color.text_muted)
     private val DANGER   = Color.parseColor("#F87171")
     private val OK       = Color.parseColor("#34D399")
 

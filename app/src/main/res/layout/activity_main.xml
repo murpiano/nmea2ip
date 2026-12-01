@@ -21,12 +21,26 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="NMEA2IP"
+            android:text="@string/title_app"
             android:textSize="17sp"
             android:fontFamily="monospace"
             android:textStyle="bold"
             android:letterSpacing="0.12"
             android:textColor="@color/accent" />
+
+        <TextView
+            android:id="@+id/settingsBtn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:gravity="center"
+            android:text="⚙"
+            android:textSize="22sp"
+            android:textColor="@color/text_secondary"
+            android:background="@drawable/bg_nav_btn"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/settings" />
 
         <LinearLayout
             android:id="@+id/receiversBtn"
@@ -45,7 +59,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Receivers "
+                android:text="@string/receivers"
                 android:textSize="13sp"
                 android:textColor="@color/text_secondary" />
 
@@ -89,11 +103,11 @@
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"
-                android:text="📱 Phone"
+                android:text="@string/source_phone"
                 android:textSize="12sp"
                 android:gravity="center"
                 android:textColor="@color/text_secondary"
-                android:background="@drawable/bg_seg_active" />
+                android:background="@drawable/bg_seg" />
 
             <View
                 android:layout_width="8dp"
@@ -104,11 +118,11 @@
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"
-                android:text="🔌 External"
+                android:text="@string/source_external"
                 android:textSize="12sp"
                 android:gravity="center"
                 android:textColor="@color/text_secondary"
-                android:background="@drawable/bg_seg_active" />
+                android:background="@drawable/bg_seg" />
 
             <View
                 android:layout_width="8dp"
@@ -119,11 +133,11 @@
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"
-                android:text="⚡ Combined"
+                android:text="@string/source_combined"
                 android:textSize="12sp"
                 android:gravity="center"
                 android:textColor="@color/text_secondary"
-                android:background="@drawable/bg_seg_active" />
+                android:background="@drawable/bg_seg" />
         </LinearLayout>
 
         <TextView
