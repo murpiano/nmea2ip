@@ -11,7 +11,7 @@
 
 ---
 
-Streams NMEA sentences — NMEA-0183, the standard text format defined by the National Marine Electronics Association that GPS/GNSS receivers use to report position, satellites, and course — from a phone or external USB GNSS receiver to any device on the local network.
+Streams NMEA sentences – NMEA-0183, the standard text format defined by the National Marine Electronics Association that GPS/GNSS receivers use to report position, satellites, and course – from a phone or external USB GNSS receiver to any device on the local network.
 
 [![CI](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml/badge.svg)](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/latest)
@@ -23,7 +23,7 @@ Streams NMEA sentences — NMEA-0183, the standard text format defined by the Na
 
 ## What you can do
 
-Open the app to see live GPS coordinates, fix quality, and satellite counts per constellation (GPS, GLONASS, BeiDou, Galileo, QZSS). Choose a source — the phone's built-in GPS, an external GNSS receiver connected over USB Type-C, or combined mode that picks the higher-quality source automatically. Add one or more recipients: a UDP target, a TCP push target, or a TCP listen port. The app forwards every NMEA sentence to all enabled recipients in real time. Coordinates can be displayed in WGS-84 or SK-42 (Krassovsky 1940) with three format options: decimal degrees, degrees+minutes, or degrees+minutes+seconds. Tap the **?** next to the last NMEA message to see each sentence broken down line by line, with a plain-language explanation of what it carries.
+Open the app to see live GPS coordinates, fix quality, and satellite counts per constellation (GPS, GLONASS, BeiDou, Galileo, QZSS). Choose a source – the phone's built-in GPS, an external GNSS receiver connected over USB Type-C, or combined mode that picks the higher-quality source automatically. Add one or more recipients: a UDP target, a TCP push target, or a TCP listen port. The app forwards every NMEA sentence to all enabled recipients in real time. Coordinates can be displayed in WGS-84 or SK-42 (Krassovsky 1940) with three format options: decimal degrees, degrees+minutes, or degrees+minutes+seconds. Tap the **?** next to the last NMEA message to see each sentence broken down line by line, with a plain-language explanation of what it carries.
 
 ## How it works
 
@@ -33,13 +33,13 @@ Three modes are available from the selector row in the main screen. **Phone** us
 
 ### Satellite counting
 
-`GnssStatus` reports one entry per tracked *signal*, not per physical satellite — a multi-frequency receiver can report the same satellite twice. Counts are deduplicated by `(constellation, svid)` before being shown. A single zero reading is also held for up to 3 seconds before the displayed count drops, so a momentary signal dip doesn't flash the indicator to zero and back.
+`GnssStatus` reports one entry per tracked *signal*, not per physical satellite – a multi-frequency receiver can report the same satellite twice. Counts are deduplicated by `(constellation, svid)` before being shown. A single zero reading is also held for up to 3 seconds before the displayed count drops, so a momentary signal dip doesn't flash the indicator to zero and back.
 
 ## Install
 
 ### For users
 
-Requires Android 8.0 or newer. [Download](https://github.com/murpiano/nmea2ip/releases/latest) the `.apk`, open it on your phone, and allow "install from this source" when asked — that's it.
+Requires Android 8.0 or newer. [Download](https://github.com/murpiano/nmea2ip/releases/latest) the `.apk`, open it on your phone, and allow "install from this source" when asked – that's it.
 
 ### For developers
 
@@ -65,7 +65,7 @@ The app does not store coordinates, does not transmit data to any server, and do
 
 ## API
 
-NMEA-0183 sentences, sent as-is (checksum untouched) over TCP or UDP, each line terminated with CRLF. Port 10110 is the pre-filled default, matching the common convention used by OpenCPN and similar chartplotter software — any port can be set per recipient.
+NMEA-0183 sentences, sent as-is (checksum untouched) over TCP or UDP, each line terminated with CRLF. Port 10110 is the pre-filled default, matching the common convention used by OpenCPN and similar chartplotter software – any port can be set per recipient.
 
 | Mode | Transport | Notes |
 |---|---|---|
