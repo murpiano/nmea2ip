@@ -46,6 +46,15 @@ class NmeaForegroundService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var locationManager: LocationManager
 
+    // Re-asserts startForeground every 4 s so the status bar icon survives
+    // notification dismissal (Android 14 allows swiping location-type notices).
+    private val foregroundHeartbeat = object : Runnable {
+        override fun run() {
+            syncForegroundState()
+            handler.postDelayed(this, 4000)
+        }
+    }
+
     // UI pulls a fresh snapshot of this state whenever this fires.
     var onStateChanged: (() -> Unit)? = null
     // Notified (regardless of source mode) whenever a USB device is plugged in or
@@ -240,6 +249,7 @@ class NmeaForegroundService : Service() {
         NmeaHub.onRefresh = { handler.post { syncForegroundState() } }
         startGps()
         syncForegroundState()
+        handler.postDelayed(foregroundHeartbeat, 4000)
     }
 
     private fun syncForegroundState() {
@@ -250,9 +260,13 @@ class NmeaForegroundService : Service() {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        syncForegroundState()
+        return START_STICKY
+    }
 
     override fun onDestroy() {
+        handler.removeCallbacks(foregroundHeartbeat)
         NmeaHub.onRefresh = null
         locationManager.removeNmeaListener(nmeaListener)
         locationManager.removeUpdates(locationListener)
