@@ -61,6 +61,13 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 The app does not store coordinates, does not transmit data to any server, and does not use the network for anything other than forwarding NMEA to the recipients you configure.
 
+## Hardware requirements
+
+| Feature | Required | Used for |
+|---|---|---|
+| GPS / Location | Yes | Reading NMEA sentences and satellite status from the phone's built-in GNSS |
+| USB Host (OTG) | Optional | Connecting an external USB GNSS receiver in External or Combined mode |
+
 ## API
 
 NMEA-0183 sentences, sent as-is (checksum untouched) over TCP or UDP, each line terminated with CRLF. Port 10110 is the pre-filled default, matching the common convention used by OpenCPN and similar chartplotter software – any port can be set per recipient.
