@@ -97,6 +97,8 @@ object NmeaHub {
 
     private val links = mutableMapOf<String, Link>()
 
+    var onRefresh: (() -> Unit)? = null
+
     @Synchronized
     fun refresh(context: Context) {
         val consumers = ConsumerStore.load(context)
@@ -114,6 +116,7 @@ object NmeaHub {
                 links[c.id] = Link(c)
             }
         }
+        onRefresh?.invoke()
     }
 
     @Synchronized

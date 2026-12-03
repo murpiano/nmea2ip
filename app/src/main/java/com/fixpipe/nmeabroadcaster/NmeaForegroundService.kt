@@ -237,12 +237,23 @@ class NmeaForegroundService : Service() {
             }
         }
 
+        NmeaHub.onRefresh = { handler.post { syncForegroundState() } }
         startGps()
+        syncForegroundState()
+    }
+
+    private fun syncForegroundState() {
+        if (NmeaHub.activeConsumerCount(this) > 0) {
+            startForeground(NOTIF_ID, buildNotification())
+        } else {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        NmeaHub.onRefresh = null
         locationManager.removeNmeaListener(nmeaListener)
         locationManager.removeUpdates(locationListener)
         locationManager.unregisterGnssStatusCallback(gnssCallback)
