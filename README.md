@@ -1,7 +1,5 @@
 <h1><img src="resources/logo/nmea2ip-logo.png" width="48" valign="middle"> NMEA2IP</h1>
 
----
-
 <p>
   <img src="docs/screenshot-home-dark.png" height="380">
   <img src="docs/screenshot-receivers-dark.png" height="380">
