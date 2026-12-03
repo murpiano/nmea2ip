@@ -253,8 +253,11 @@ class NmeaForegroundService : Service() {
     }
 
     private fun syncForegroundState() {
-        if (NmeaHub.activeConsumerCount(this) > 0) {
-            startForeground(NOTIF_ID, buildNotification())
+        val hasActive = NmeaHub.activeConsumerCount(this) > 0
+        if (hasActive) {
+            val shown = getSystemService(NotificationManager::class.java)
+                .activeNotifications.any { it.id == NOTIF_ID }
+            if (!shown) startForeground(NOTIF_ID, buildNotification())
         } else {
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
