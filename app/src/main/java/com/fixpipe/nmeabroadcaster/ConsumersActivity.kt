@@ -60,14 +60,14 @@ class ConsumersActivity : AppCompatActivity() {
             setOnClickListener { finish() }
         }
         val titleTv = TextView(this).apply {
-            text = "Receivers"
+            text = getString(R.string.receivers_title)
             textSize = 17f
             setTextColor(TEXT)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         titleTv.setTypeface(null, android.graphics.Typeface.BOLD)
         val addBtn = TextView(this).apply {
-            text = "+ Add"
+            text = getString(R.string.add_button)
             textSize = 13f
             setTextColor(BG)
             setTypeface(null, android.graphics.Typeface.BOLD)
@@ -129,7 +129,7 @@ class ConsumersActivity : AppCompatActivity() {
         listLayout.removeAllViews()
         if (consumers.isEmpty()) {
             listLayout.addView(TextView(this).apply {
-                text = "No receivers configured"
+                text = getString(R.string.no_receivers)
                 textSize = 14f
                 setTextColor(MUTED)
                 gravity = Gravity.CENTER
@@ -153,7 +153,7 @@ class ConsumersActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
             background = borderedRoundedBg(
-                if (consumer.enabled) Color.argb(10, 34, 211, 238) else SURFACE,
+                SURFACE,
                 if (consumer.enabled) Color.argb(56, 34, 211, 238) else BORDER,
                 13f
             )
@@ -169,7 +169,7 @@ class ConsumersActivity : AppCompatActivity() {
                 thumbTintList = android.content.res.ColorStateList.valueOf(if (checked) ACCENT else TEXT2)
                 trackTintList = android.content.res.ColorStateList.valueOf(if (checked) Color.argb(80, 34, 211, 238) else SURFACE2)
                 card.background = borderedRoundedBg(
-                    if (checked) Color.argb(10, 34, 211, 238) else SURFACE,
+                    SURFACE,
                     if (checked) Color.argb(56, 34, 211, 238) else BORDER,
                     13f
                 )
@@ -224,8 +224,8 @@ class ConsumersActivity : AppCompatActivity() {
         })
         info.addView(nameRow)
 
-        val addr = if (consumer.listen) "listening · port ${consumer.port}"
-                   else "${consumer.ip} · port ${consumer.port}"
+        val addr = if (consumer.listen) getString(R.string.listening_port_fmt, consumer.port)
+                   else getString(R.string.addr_port_fmt, consumer.ip, consumer.port)
         info.addView(TextView(this).apply {
             text = addr
             textSize = 12f
@@ -290,9 +290,9 @@ class ConsumersActivity : AppCompatActivity() {
             }
         }
 
-        val nameInput = styledEdit("Name", existing?.name ?: "")
-        val ipInput   = styledEdit("IP address", existing?.ip ?: "")
-        val portInput = styledEdit("Port", (existing?.port ?: 10110).toString(), numeric = true)
+        val nameInput = styledEdit(getString(R.string.hint_name), existing?.name ?: "")
+        val ipInput   = styledEdit(getString(R.string.hint_ip), existing?.ip ?: "")
+        val portInput = styledEdit(getString(R.string.hint_port), (existing?.port ?: 10110).toString(), numeric = true)
 
         val protoGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -311,7 +311,7 @@ class ConsumersActivity : AppCompatActivity() {
         if (existing?.tcp == true) tcpRadio.isChecked = true else udpRadio.isChecked = true
 
         val listenCheck = androidx.appcompat.widget.SwitchCompat(this).apply {
-            text = "Listen mode (TCP server)"
+            text = getString(R.string.listen_mode)
             setTextColor(TEXT2)
             isChecked = existing?.listen ?: false
             thumbTintList = android.content.res.ColorStateList.valueOf(ACCENT)
@@ -333,10 +333,10 @@ class ConsumersActivity : AppCompatActivity() {
         layout.addView(listenCheck)
 
         AlertDialog.Builder(this, R.style.Theme_Nmea2ip_Dialog)
-            .setTitle(if (existing == null) "New receiver" else "Edit receiver")
+            .setTitle(if (existing == null) getString(R.string.new_receiver) else getString(R.string.edit_receiver))
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
-                val name = nameInput.text.toString().trim().ifEmpty { "Unnamed" }
+            .setPositiveButton(getString(R.string.save_button)) { _, _ ->
+                val name = nameInput.text.toString().trim().ifEmpty { getString(R.string.unnamed) }
                 val ip   = ipInput.text.toString().trim()
                 val port = portInput.text.toString().toIntOrNull() ?: 10110
                 val tcp  = tcpRadio.isChecked
@@ -351,7 +351,7 @@ class ConsumersActivity : AppCompatActivity() {
                 NmeaHub.refresh(this)
                 renderList()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel_button), null)
             .show()
     }
 }

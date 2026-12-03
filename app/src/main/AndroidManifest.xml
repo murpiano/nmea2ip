@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
 
@@ -37,5 +40,10 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"/>
+
+        <service
+            android:name=".NmeaForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="location"/>
     </application>
 </manifest>

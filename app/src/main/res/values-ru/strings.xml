@@ -2,7 +2,83 @@
 <resources>
     <string name="app_name">nmea2ip</string><string name="title_app">NMEA2IP</string><string name="receivers">Получатели </string><string name="settings">Настройки</string>
     <string name="source_phone">📱 Телефон</string><string name="source_external">🔌 Внешний</string><string name="source_combined">⚡ Комплексный</string>
-    <string name="settings_language">Язык</string><string name="settings_palette">Цветовая палитра</string><string name="settings_light">Светлая</string><string name="settings_dark">Тёмно-синяя</string>
-    <string name="settings_language_english">English</string><string name="settings_language_russian">Русский</string><string name="authored_by">Авторство murpiano</string>
+    <string name="settings_language">Язык</string><string name="settings_palette">Тема</string><string name="settings_light">Светлая</string><string name="settings_dark">Тёмная</string>
+    <string name="settings_language_english">ENG</string><string name="settings_language_russian">RU</string>
+    <string name="settings_usb_baud">Скорость внешнего источника</string>
+    <string name="settings_usb_apply">Готово</string>
+    <string name="authored_by">Авторство murpiano</string>
     <string name="selected_source">Выбранный источник</string>
+    <string name="coord_sys_sk42">СК-42</string>
+    <string name="coord_fmt_d">Г</string>
+    <string name="coord_fmt_dm">ГМ</string>
+    <string name="coord_fmt_dms">ГМС</string>
+
+    <string name="usb_no_device">USB: нет устройства</string>
+    <string name="fix_3d">Статус позиции: 3D · %1$d спутн.</string>
+    <string name="fix_2d">Статус позиции: 2D · %1$d спутн.</string>
+    <string name="fix_stale">Устарело · данные %1$d с назад</string>
+    <string name="fix_none">Нет позиции</string>
+    <string name="fix_status_label">СТАТУС ПОЗИЦИИ</string>
+    <string name="tap_for_details">нажмите для подробностей</string>
+    <string name="satellites_label">СПУТНИКИ</string>
+    <string name="nmea_help_mark">?</string>
+    <string name="nmea_details_title">Разбор сообщения NMEA</string>
+    <string name="nmea_details_empty">Сообщение NMEA ещё не получено</string>
+
+    <string name="nmea_expl_gga">время, координаты, качество фикса, число спутников, HDOP, высота</string>
+    <string name="nmea_expl_rmc">минимальный набор: время, статус, координаты, скорость, курс, дата</string>
+    <string name="nmea_expl_gsa">режим 2D/3D, спутники, участвующие в решении, PDOP/HDOP/VDOP</string>
+    <string name="nmea_expl_gsv">спутники в поле зрения: номер, угол места, азимут, SNR</string>
+    <string name="nmea_expl_vtg">курс и скорость относительно земли</string>
+    <string name="nmea_expl_gll">широта/долгота и время</string>
+    <string name="nmea_expl_gns">данные позиции по нескольким системам GNSS</string>
+    <string name="nmea_expl_zda">время и дата UTC со смещением часового пояса</string>
+    <string name="nmea_expl_gst">статистика ошибок решения (оценка точности)</string>
+    <string name="nmea_expl_dtm">используемый геодезический датум</string>
+    <string name="nmea_expl_txt">текстовое сообщение от приёмника</string>
+
+    <string name="nmea_sys_gp">GPS</string>
+    <string name="nmea_sys_gl">ГЛОНАСС</string>
+    <string name="nmea_sys_ga">Galileo</string>
+    <string name="nmea_sys_gb">BeiDou</string>
+    <string name="nmea_sys_gq">QZSS</string>
+    <string name="nmea_sys_gi">NavIC</string>
+    <string name="nmea_sys_gn">комбинированная система</string>
+    <string name="last_nmea_label">ПОСЛЕДНИЙ NMEA</string>
+    <string name="lat_label">ШИР</string>
+    <string name="lon_label">ДОЛГ</string>
+
+    <string name="source_phone_gps">Источник: GPS телефона</string>
+    <string name="source_external_gnss">Источник: внешний GNSS</string>
+    <string name="source_not_connected"> (не подключено)</string>
+    <string name="source_combined_fmt">Источник: Комплексный · активен = %1$s</string>
+
+    <string name="fix_popup_3d_title">Статус позиции: 3D</string>
+    <string name="fix_popup_3d_msg">Полный 3D статус позиции.\nШирота, долгота и высота достоверны.\n\n%1$s</string>
+    <string name="fix_popup_2d_title">Только 2D позиция</string>
+    <string name="fix_popup_2d_msg">Только горизонтальная позиция — высота недостоверна.\n\n→ Выйдите на открытое небо\n\n%1$s</string>
+    <string name="fix_popup_stale_title">Сигнал потерян</string>
+    <string name="fix_popup_stale_msg">Последние данные позиции были %1$d с назад.\n\n→ Препятствие или потеря сигнала\n\n%2$s</string>
+    <string name="fix_popup_none_title">Нет позиции</string>
+    <string name="fix_popup_none_msg">Нет позиции.\n\n→ Выйдите на открытое небо\n→ Подождите до 60с для холодного старта\n→ Проверьте разрешение геолокации\n\n%1$s</string>
+    <string name="ok_button">ОК</string>
+
+    <string name="receivers_title">Получатели</string>
+    <string name="add_button">+ Добавить</string>
+    <string name="no_receivers">Получатели не настроены</string>
+    <string name="listen_mode">Режим прослушивания (TCP сервер)</string>
+    <string name="new_receiver">Новый получатель</string>
+    <string name="edit_receiver">Изменить получателя</string>
+    <string name="save_button">Сохранить</string>
+    <string name="cancel_button">Отмена</string>
+    <string name="unnamed">Без имени</string>
+    <string name="hint_name">Имя</string>
+    <string name="hint_ip">IP адрес</string>
+    <string name="hint_port">Порт</string>
+    <string name="listening_port_fmt">прослушивание · порт %1$d</string>
+    <string name="addr_port_fmt">%1$s · порт %2$d</string>
+
+    <string name="notif_channel_name">Передача NMEA</string>
+    <string name="notif_title">NMEA2IP</string>
+    <string name="notif_text">Передача NMEA запущена</string>
 </resources>
