@@ -21,8 +21,8 @@ android {
         applicationId = "com.fixpipe.nmeabroadcaster"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "1.3.4"
+        versionCode = 15
+        versionName = "1.3.5"
     }
 
     signingConfigs {
