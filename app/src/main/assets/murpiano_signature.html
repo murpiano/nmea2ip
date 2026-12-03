@@ -414,8 +414,9 @@
         }
       }
 
-      function springName(dt) {
-        const target = awake && planted && sig.classList.contains('mp-signature--lean') && !hunting ? 3.8 : 0;
+      function springName(dt, glowT) {
+        const leaning = awake && planted && sig.classList.contains('mp-signature--lean') && !hunting;
+        const target = leaning ? (reduceMotion.matches ? 3.8 : mix(0, 3.8, glowT)) : 0;
         if (reduceMotion.matches) {
           nameAngle = target;
           nameVelocity = 0;
@@ -470,7 +471,9 @@
         paw.y += (goal.y - paw.y) * smoothing;
         if (strikeContact) { paw.x = strikeContact.x; paw.y = strikeContact.y; }
 
-        springName(dt);
+        const eyesOn = sig.classList.contains('mp-signature--eyes-on');
+        const glowT = (!hunting && eyesOn) ? glowFrame(time) : 0;
+        springName(dt, glowT);
         if (planted && !hunting) {
           const movingContact = nameContact();
           if (movingContact) { paw.x = movingContact.x; paw.y = movingContact.y; }
@@ -479,10 +482,8 @@
         renderPaw(paw.x, paw.y, pawRotation);
 
         if (!hunting) {
-          const eyesOn = sig.classList.contains('mp-signature--eyes-on');
-          const t = eyesOn ? glowFrame(time) : 0;
-          applyEyeGlow(t);
-          if (glowEl) glowEl.style.opacity = t.toFixed(3);
+          applyEyeGlow(glowT);
+          if (glowEl) glowEl.style.opacity = glowT.toFixed(3);
         }
 
         if (!awake && !hunting && nameAngle === 0 && nameVelocity === 0) {
