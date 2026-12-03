@@ -220,7 +220,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="FIX STATUS"
+                        android:text="@string/fix_status_label"
                         android:textSize="10sp"
                         android:letterSpacing="0.12"
                         android:textColor="@color/text_muted"
@@ -230,7 +230,7 @@
                         android:id="@+id/fixLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="NO FIX"
+                        android:text="@string/fix_none"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.05"
@@ -240,7 +240,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="tap for details"
+                        android:text="@string/tap_for_details"
                         android:textSize="10sp"
                         android:letterSpacing="0.07"
                         android:textColor="@color/text_muted" />
@@ -292,7 +292,7 @@
                             android:id="@+id/segSysSk"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="SK-42"
+                            android:text="@string/coord_sys_sk42"
                             android:textSize="12sp"
                             android:fontFamily="monospace"
                             android:paddingStart="13dp"
@@ -316,7 +316,7 @@
                             android:id="@+id/segFmtD"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="D"
+                            android:text="@string/coord_fmt_d"
                             android:textSize="12sp"
                             android:fontFamily="monospace"
                             android:paddingStart="13dp"
@@ -332,7 +332,7 @@
                             android:id="@+id/segFmtDm"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DM"
+                            android:text="@string/coord_fmt_dm"
                             android:textSize="12sp"
                             android:fontFamily="monospace"
                             android:paddingStart="13dp"
@@ -347,7 +347,7 @@
                             android:id="@+id/segFmtDms"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DMS"
+                            android:text="@string/coord_fmt_dms"
                             android:textSize="12sp"
                             android:fontFamily="monospace"
                             android:paddingStart="13dp"
@@ -380,7 +380,7 @@
                         <TextView
                             android:layout_width="44dp"
                             android:layout_height="wrap_content"
-                            android:text="LAT"
+                            android:text="@string/lat_label"
                             android:textSize="11sp"
                             android:letterSpacing="0.1"
                             android:textColor="@color/text_muted" />
@@ -415,7 +415,7 @@
                         <TextView
                             android:layout_width="44dp"
                             android:layout_height="wrap_content"
-                            android:text="LON"
+                            android:text="@string/lon_label"
                             android:textSize="11sp"
                             android:letterSpacing="0.1"
                             android:textColor="@color/text_muted" />
@@ -444,7 +444,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="SATELLITES"
+                    android:text="@string/satellites_label"
                     android:textSize="11sp"
                     android:letterSpacing="0.1"
                     android:textColor="@color/text_muted"
@@ -466,14 +466,38 @@
                 android:background="@drawable/bg_nmea_card"
                 android:padding="12dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="LAST NMEA"
-                    android:textSize="11sp"
-                    android:letterSpacing="0.1"
-                    android:textColor="@color/text_muted"
-                    android:layout_marginBottom="6dp" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/last_nmea_label"
+                        android:textSize="11sp"
+                        android:letterSpacing="0.1"
+                        android:textColor="@color/text_muted" />
+
+                    <TextView
+                        android:id="@+id/nmeaHelpBtn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/nmea_help_mark"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:fontFamily="monospace"
+                        android:textColor="@color/accent"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/lastNmeaText"

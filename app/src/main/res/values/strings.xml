@@ -7,11 +7,86 @@
     <string name="source_external">🔌 External</string>
     <string name="source_combined">⚡ Combined</string>
     <string name="settings_language">Language</string>
-    <string name="settings_palette">Colour palette</string>
+    <string name="settings_palette">Theme</string>
     <string name="settings_light">Light</string>
-    <string name="settings_dark">Dark blue</string>
-    <string name="settings_language_english">English</string>
-    <string name="settings_language_russian">Русский</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_language_english">ENG</string>
+    <string name="settings_language_russian">RU</string>
+    <string name="settings_usb_baud">External baud rate</string>
+    <string name="settings_usb_apply">Done</string>
     <string name="authored_by">Authored by murpiano</string>
     <string name="selected_source">Selected source</string>
+    <string name="coord_sys_sk42">SK-42</string>
+    <string name="coord_fmt_d">D</string>
+    <string name="coord_fmt_dm">DM</string>
+    <string name="coord_fmt_dms">DMS</string>
+
+    <string name="usb_no_device">USB: no device</string>
+    <string name="fix_3d">3D FIX · %1$d sats</string>
+    <string name="fix_2d">2D FIX · %1$d sats</string>
+    <string name="fix_stale">Stale · last fix %1$ds ago</string>
+    <string name="fix_none">No fix</string>
+    <string name="fix_status_label">FIX STATUS</string>
+    <string name="tap_for_details">tap for details</string>
+    <string name="satellites_label">SATELLITES</string>
+    <string name="nmea_help_mark">?</string>
+    <string name="nmea_details_title">NMEA message breakdown</string>
+    <string name="nmea_details_empty">No NMEA message received yet</string>
+
+    <string name="nmea_expl_gga">time, coordinates, fix quality, satellite count, HDOP, altitude</string>
+    <string name="nmea_expl_rmc">minimum data set: time, status, coordinates, speed, course, date</string>
+    <string name="nmea_expl_gsa">2D/3D mode, satellites used in the fix, PDOP/HDOP/VDOP</string>
+    <string name="nmea_expl_gsv">satellites in view: number, elevation, azimuth, SNR</string>
+    <string name="nmea_expl_vtg">course and speed over ground</string>
+    <string name="nmea_expl_gll">latitude/longitude and time</string>
+    <string name="nmea_expl_gns">fix data combining multiple GNSS systems</string>
+    <string name="nmea_expl_zda">UTC time and date with time zone offset</string>
+    <string name="nmea_expl_gst">position error statistics (accuracy estimate)</string>
+    <string name="nmea_expl_dtm">geodetic datum in use</string>
+    <string name="nmea_expl_txt">text message from the receiver</string>
+
+    <string name="nmea_sys_gp">GPS</string>
+    <string name="nmea_sys_gl">GLONASS</string>
+    <string name="nmea_sys_ga">Galileo</string>
+    <string name="nmea_sys_gb">BeiDou</string>
+    <string name="nmea_sys_gq">QZSS</string>
+    <string name="nmea_sys_gi">NavIC</string>
+    <string name="nmea_sys_gn">combined system</string>
+    <string name="last_nmea_label">LAST NMEA</string>
+    <string name="lat_label">LAT</string>
+    <string name="lon_label">LON</string>
+
+    <string name="source_phone_gps">Source: Phone GPS</string>
+    <string name="source_external_gnss">Source: External GNSS</string>
+    <string name="source_not_connected"> (not connected)</string>
+    <string name="source_combined_fmt">Source: Combined · active = %1$s</string>
+
+    <string name="fix_popup_3d_title">3D Fix</string>
+    <string name="fix_popup_3d_msg">Full 3D position fix.\nLatitude, longitude and altitude are all valid.\n\n%1$s</string>
+    <string name="fix_popup_2d_title">2D Fix only</string>
+    <string name="fix_popup_2d_msg">Horizontal fix only — altitude unreliable.\n\n→ Move to clearer sky\n\n%1$s</string>
+    <string name="fix_popup_stale_title">Signal lost</string>
+    <string name="fix_popup_stale_msg">Last fix was %1$ds ago.\n\n→ Obstruction or signal loss\n\n%2$s</string>
+    <string name="fix_popup_none_title">No fix</string>
+    <string name="fix_popup_none_msg">No position.\n\n→ Move to open sky\n→ Wait up to 60s for cold start\n→ Check Location permission\n\n%1$s</string>
+    <string name="ok_button">OK</string>
+
+    <string name="receivers_title">Receivers</string>
+    <string name="add_button">+ Add</string>
+    <string name="no_receivers">No receivers configured</string>
+    <string name="listen_mode">Listen mode (TCP server)</string>
+    <string name="new_receiver">New receiver</string>
+    <string name="edit_receiver">Edit receiver</string>
+    <string name="save_button">Save</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="unnamed">Unnamed</string>
+    <string name="hint_name">Name</string>
+    <string name="hint_ip">IP address</string>
+    <string name="hint_port">Port</string>
+    <string name="listening_port_fmt">listening · port %1$d</string>
+    <string name="addr_port_fmt">%1$s · port %2$d</string>
+
+    <string name="notif_channel_name">NMEA broadcasting</string>
+    <string name="notif_title">NMEA2IP</string>
+    <string name="notif_text">Broadcasting NMEA to configured recipients</string>
 </resources>
