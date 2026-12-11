@@ -1,4 +1,4 @@
-<h1><img src="resources/logo/nmea2ip-logo.png" width="48" valign="middle"> NMEA2IP <small><a href="https://github.com/murpiano/nmea2ip/releases/latest">Download</a></small></h1>
+<h1><img src="resources/logo/nmea2ip-logo.png" width="48" valign="middle"> NMEA2IP</h1>
 
 ---
 
@@ -15,7 +15,9 @@ NMEA2IP is an Android app written in Kotlin that streams NMEA-0183 sentences fro
 [![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[What you can do](#what-you-can-do) · [How it works](#how-it-works) · [Install](#install) · [Permissions](#permissions) · [API](#api) · [Rough edges](#rough-edges)
+[Download](https://github.com/murpiano/nmea2ip/releases/latest)
+
+[What you can do](#what-you-can-do) [How it works](#how-it-works) [Install](#install) [Permissions](#permissions) [API](#api) [Rough edges](#rough-edges)
 
 ## What you can do
 
@@ -42,7 +44,7 @@ Open the app to see live GPS coordinates, fix quality, and satellite counts per 
 
 ### For users
 
-Requires Android 8.0 or newer. Use the Download link beside the title to get the `.apk`, open it on your phone, and allow installation from this source when prompted.
+Requires Android 8.0 or newer. Use the Download link below the badges to get the `.apk`, open it on your phone, and allow installation from this source when prompted.
 
 ### For developers
 
