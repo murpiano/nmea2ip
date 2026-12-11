@@ -1,4 +1,4 @@
-package com.fixpipe.nmeabroadcaster
+package com.fixpipe.nmea2ip
 
 data class Consumer(
     val id: String,
