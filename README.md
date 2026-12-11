@@ -1,10 +1,10 @@
 <h1><img src="resources/logo/nmea2ip-logo.png" width="48" valign="middle"> NMEA2IP</h1>
 
----
-
 <p>
   <img src="docs/screenshot-home-dark.png" height="380">
   <img src="docs/screenshot-receivers-dark.png" height="380">
+  <img src="docs/screenshot-home-light.png" height="380">
+  <img src="docs/screenshot-receivers-light.png" height="380">
 </p>
 
 ---
@@ -22,13 +22,6 @@ NMEA2IP is an Android app written in Kotlin that streams NMEA-0183 sentences fro
 ## What you can do
 
 Open the app to see live GPS coordinates, fix quality, and satellite counts per constellation (GPS, GLONASS, BeiDou, Galileo, QZSS). Choose a source – the phone's built-in GPS, an external GNSS receiver connected over USB Type-C, or combined mode that picks the higher-quality source automatically. Add one or more recipients: a UDP target, a TCP push target, or a TCP listen port. The app forwards every NMEA sentence to all enabled recipients in real time. Coordinates can be displayed in WGS-84 or SK-42 (Krassovsky 1940) with three format options: decimal degrees, degrees+minutes, or degrees+minutes+seconds. Tap the **?** next to the last NMEA message to see each sentence broken down line by line, with a plain-language explanation of what it carries.
-
-## Screenshots
-
-<p>
-  <img src="docs/screenshot-home-light.png" height="380">
-  <img src="docs/screenshot-receivers-light.png" height="380">
-</p>
 
 ## How it works
 
@@ -97,7 +90,7 @@ NMEA-0183 sentences, sent as-is (checksum untouched) over TCP or UDP, each line 
 ## Where things live
 
 ```text
-app/src/main/java/com/fixpipe/nmeabroadcaster/
+app/src/main/java/com/fixpipe/nmea2ip/
 ├── MainActivity.kt              main screen and settings controls
 ├── NmeaForegroundService.kt    GNSS and USB reading in the background
 ├── NmeaSourceManager.kt        phone / external / combined source routing
