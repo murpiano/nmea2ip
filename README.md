@@ -1,10 +1,10 @@
 <h1><img src="resources/logo/nmea2ip-logo.png" width="48" valign="middle"> NMEA2IP</h1>
 
 <p>
-  <img src="docs/screenshot-home-dark.png" height="330">
-  <img src="docs/screenshot-receivers-dark.png" height="330">
-  <img src="docs/screenshot-home-light.png" height="330">
-  <img src="docs/screenshot-receivers-light.png" height="330">
+  <img src="docs/screenshot-home-dark.png" width="24%">
+  <img src="docs/screenshot-receivers-dark.png" width="24%">
+  <img src="docs/screenshot-home-light.png" width="24%">
+  <img src="docs/screenshot-receivers-light.png" width="24%">
 </p>
 
 ---
@@ -17,7 +17,7 @@ NMEA2IP is an Android app written in Kotlin that streams NMEA-0183 sentences fro
 
 [Download](https://github.com/murpiano/nmea2ip/releases/latest)
 
-[What you can do](#what-you-can-do) [How it works](#how-it-works) [Install](#install) [Permissions](#permissions) [API](#api) [Rough edges](#rough-edges)
+[What you can do](#what-you-can-do)&emsp;[How it works](#how-it-works)&emsp;[Install](#install)&emsp;[Permissions](#permissions)&emsp;[API](#api)&emsp;[Rough edges](#rough-edges)
 
 ## What you can do
 
