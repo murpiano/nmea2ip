@@ -28,7 +28,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp demo/index.html demo/styles.css demo/app.mjs demo/simulation.mjs demo/strings.mjs demo/signature-pointer.html demo/signature-touch.html demo/icon.png _site/
+          cp demo/index.html demo/styles.css demo/app.mjs demo/simulation.mjs demo/strings.mjs demo/signature-touch.html demo/icon.png _site/
           cp -R demo/fonts _site/fonts
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -34,6 +34,7 @@ function localize() {
   document.querySelectorAll('[data-label]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.label)));
   document.querySelectorAll('[data-placeholder]').forEach(e=>e.placeholder=t(e.dataset.placeholder));
   select('language',language); select('theme',theme);
+  syncSignatureTheme();
   $('status').textContent = '';
   render(); renderRecipients(); refreshBaud();
 }
@@ -122,9 +123,14 @@ for(const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('close',()=>{closeBaud(false); if(dialogOpener?.isConnected&&!dialogOpener.closest('[hidden]')) dialogOpener.focus();else (screen==='receivers'?$('add-receiver'):$('settings')).focus();});
 }
 window.addEventListener('resize',()=>{const dialog=document.querySelector('dialog[open]');if(dialog)placeDialog(dialog);closeBaud(false);});
+function syncSignatureTheme() {
+  const root=$('signature').contentDocument?.documentElement;
+  if(root) { root.style.backgroundColor=getComputedStyle($('settings-dialog')).backgroundColor; root.style.colorScheme=theme; }
+}
+$('signature').addEventListener('load',syncSignatureTheme);
 $('settings').addEventListener('click',()=>{
   selectedBaud=baud; refreshBaud();
-  $('signature').src=matchMedia('(pointer:coarse)').matches?'./signature-touch.html':'./signature-pointer.html';
+  $('signature').src=`./signature-touch.html?theme=${theme}`;
   openDialog($('settings-dialog'));
 });
 $('settings-dialog').addEventListener('close',()=>{$('signature').src='about:blank';});
