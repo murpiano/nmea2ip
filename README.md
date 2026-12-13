@@ -32,9 +32,11 @@ Open the app to see live GPS coordinates, fix quality, and satellite counts per 
 
 ## Install
 
+[Download](https://github.com/murpiano/nmea2ip/releases/latest)
+
 ### For users
 
-Requires Android 8.0 or newer. Use the Download link below the badges to get the `.apk`, open it on your phone, and allow installation from this source when prompted.
+Requires Android 8.0 or newer. On the release page, download the `.apk`, open it on your phone, and allow installation from this source when prompted.
 
 ### For developers
 
