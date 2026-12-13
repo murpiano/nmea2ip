@@ -12,7 +12,7 @@ NMEA2IP is an app for Android phones that streams NMEA-0183 sentences from a pho
 [![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[Download](https://github.com/murpiano/nmea2ip/releases/latest)
+[Download](https://github.com/murpiano/nmea2ip/releases/latest)&emsp;[Demo](https://murpiano.github.io/nmea2ip/)
 
 [What you can do](#what-you-can-do)&emsp;[How it works](#how-it-works)&emsp;[Install](#install)&emsp;[Permissions](#permissions)&emsp;[API](#api)&emsp;[Rough edges](#rough-edges)
 
