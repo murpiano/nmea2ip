@@ -3,44 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Интерактивная демоверсия NMEA2IP: виртуальные GNSS телефона и USB-приёмника, спутники и поток NMEA.">
+  <meta name="description" content="Демонстрация NMEA2IP с виртуальными GNSS телефона и USB-приёмника.">
   <meta name="color-scheme" content="dark light">
-  <title>NMEA2IP — демоверсия</title>
+  <title>NMEA2IP — Демонстрация</title>
   <link rel="icon" href="./icon.png">
+  <link rel="preload" href="./fonts/Roboto-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./fonts/DroidSansMono.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
-  <header class="page-header"><a class="brand" href="https://github.com/murpiano/nmea2ip"><img src="./icon.png" width="36" height="36" alt="">NMEA2IP</a><span>Интерактивная демоверсия</span><button id="theme" aria-label="Включить светлую тему">Светлая тема</button></header>
+  <header class="page-header"><a class="brand" href="https://github.com/murpiano/nmea2ip"><img src="./icon.png" width="36" height="36" alt="">NMEA2IP</a><span data-i18n="demo_title"></span></header>
   <main class="workspace">
-    <section class="device" aria-label="Демоверсия приложения">
-      <header class="app-header"><h1>NMEA2IP</h1><button id="settings" aria-label="Настройки">⚙</button><button id="receivers">Получатели <b id="receiver-count">1</b></button></header>
-      <nav class="source-selector" aria-label="Источник GNSS"><button data-source="phone" aria-pressed="true">Телефон</button><button data-source="usb" aria-pressed="false">USB</button><button data-source="combined" aria-pressed="false">Совмещённый</button></nav>
-      <p class="source-caption" id="source-caption">GNSS телефона · симуляция выключена</p>
-      <div class="app-body">
-        <section class="fix"><span class="fix-light" id="fix-light" aria-hidden="true"></span><div><h2>СТАТУС РЕШЕНИЯ</h2><strong id="fix-label">Нет сигнала</strong><p id="fix-detail">Включите симуляцию справа или ниже</p></div></section>
-        <div class="coordinate-toolbar"><span>WGS-84</span><div class="segments" aria-label="Формат координат"><button data-format="d" aria-pressed="true">D</button><button data-format="dm" aria-pressed="false">DM</button><button data-format="dms" aria-pressed="false">DMS</button></div></div>
-        <section class="coordinates" aria-label="Координаты"><div><span>LAT</span><output id="latitude">—</output></div><div><span>LON</span><output id="longitude">—</output></div></section>
-        <section class="satellites"><div class="section-heading"><h2>СПУТНИКИ</h2><span>Исп. / видно</span></div><div id="satellites"></div></section>
-        <section class="nmea-card"><div class="section-heading"><h2>ПОСЛЕДНИЕ NMEA</h2><button id="nmea-help" aria-label="Что означают сообщения NMEA?">?</button></div><pre id="nmea">Включите симуляцию, чтобы увидеть сообщения.</pre></section>
+    <section class="device" aria-label="NMEA2IP">
+      <div id="home-screen" class="screen">
+        <header class="app-header"><h1>NMEA2IP</h1><button id="settings" class="icon-plain" data-label="settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="m19.4 13 .1-1-.1-1 2-1.6-2-3.5-2.4 1a8 8 0 0 0-1.8-1L15 3h-4l-.4 2.9a8 8 0 0 0-1.8 1l-2.4-1-2 3.5 2 1.6-.1 1 .1 1-2 1.6 2 3.5 2.4-1a8 8 0 0 0 1.8 1L11 21h4l.4-2.9a8 8 0 0 0 1.8-1l2.4 1 2-3.5zM13 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8"/></svg></button><button id="receivers" class="receivers-button"><span data-i18n="receivers"></span><b id="receiver-count">0</b></button></header>
+        <nav class="source-selector" aria-label="GNSS"><button data-source="phone" data-i18n="source_phone" aria-pressed="true"></button><button data-source="usb" data-i18n="source_external" aria-pressed="false"></button><button data-source="combined" data-i18n="source_combined" aria-pressed="false"></button></nav>
+        <p class="source-caption" id="source-caption"></p>
+        <div class="app-body" id="home-scroll">
+          <button class="fix" id="fix-info"><span class="fix-icon" aria-hidden="true"><span id="fix-light"></span></span><span class="fix-copy"><span class="section-label" data-i18n="fix_status_label"></span><strong id="fix-label"></strong><span class="fix-detail" data-i18n="tap_for_details"></span></span></button>
+          <div class="coordinate-toolbar"><div class="segments" aria-label="Datum"><button data-datum="wgs84" aria-pressed="true">WGS-84</button><button data-datum="sk42" data-i18n="coord_sys_sk42" aria-pressed="false"></button></div><div class="segments" aria-label="Coordinate format"><button data-format="d" data-i18n="coord_fmt_d" aria-pressed="true"></button><button data-format="dm" data-i18n="coord_fmt_dm" aria-pressed="false"></button><button data-format="dms" data-i18n="coord_fmt_dms" aria-pressed="false"></button></div></div>
+          <section class="coordinates" aria-label="WGS-84"><div><span data-i18n="lat_label"></span><output id="latitude">—</output></div><div><span data-i18n="lon_label"></span><output id="longitude">—</output></div></section>
+          <section class="satellites"><h2 data-i18n="satellites_label"></h2><div id="satellites"></div></section>
+          <section class="nmea-card"><div class="section-heading"><h2 data-i18n="last_nmea_label"></h2><button id="nmea-help" class="icon-plain" data-label="nmea_details_title">?</button></div><pre id="nmea">—</pre></section>
+        </div>
+      </div>
+      <div id="receivers-screen" class="screen" hidden>
+        <header class="receivers-header"><button id="back" class="icon-plain" data-label="back">←</button><h2 data-i18n="receivers_title"></h2><button id="add-receiver" class="add-button" data-i18n="add_button"></button></header>
+        <div id="recipient-list" class="recipient-list"></div>
       </div>
     </section>
-    <aside class="simulation-panel" aria-labelledby="simulation-title">
-      <div class="panel-intro"><span class="eyebrow">ПРИЛОЖЕНИЕ В БРАУЗЕРЕ</span><h2 id="simulation-title">Попробуйте<br>без приёмника.</h2><p>Включите сигнал, выберите источник и посмотрите, как NMEA2IP получает навигационные данные.</p></div>
+    <aside class="simulation-panel" data-label="input_label">
       <section class="controls-card">
-        <label class="switch-row primary-switch"><span>Симуляция<small id="simulation-state">Выключена</small></span><input id="simulation" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
-        <div id="signal-controls">
-          <label class="switch-row"><span>GNSS телефона<small id="phone-quality">Нет сигнала</small></span><input id="phone-signal" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></label>
-          <label class="switch-row"><span>USB-приёмник<small id="usb-quality">Нет сигнала</small></span><input id="usb-signal" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></label>
-        </div>
-        <p class="hint">В совмещённом режиме отключите USB-сигнал: приложение выберет GNSS телефона.</p>
+        <label class="switch-row primary-switch"><span><span data-i18n="simulation"></span><small id="simulation-state"></small></span><input id="simulation" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+        <div id="signal-controls"><label class="switch-row"><span><span data-i18n="phone_signal"></span><small id="phone-quality"></small></span><input id="phone-signal" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></label><label class="switch-row"><span><span data-i18n="usb_signal"></span><small id="usb-quality"></small></span><input id="usb-signal" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></label></div>
+        <p class="hint" data-i18n="demo_hint"></p>
       </section>
-      <div class="stream-summary"><div><span>Выбранный источник</span><strong id="active-source">Телефон</strong></div><div><span>Сообщений получателям</span><strong id="sent-count">0</strong></div><div><span>Время, МСК</span><strong id="clock">—</strong></div></div>
-      <p class="demo-note">Все данные вымышлены. Демо не обращается к геолокации или USB и не отправляет TCP/UDP-пакеты. Настройки действуют до обновления страницы.</p>
-      <div class="page-links"><a href="https://github.com/murpiano/nmea2ip/releases/latest">Скачать</a><a href="https://github.com/murpiano/nmea2ip">GitHub</a></div>
-      <p id="status" role="status" class="status"></p>
+      <div class="stream-summary"><div><span data-i18n="selected_source"></span><strong id="active-source"></strong></div><div><span data-i18n="delivered"></span><strong id="sent-count">0</strong></div><div><span data-i18n="time_msk"></span><strong id="clock">—</strong></div></div>
+      <p class="demo-note" data-i18n="demo_note"></p><div class="page-links"><a href="https://github.com/murpiano/nmea2ip/releases/latest" data-i18n="download"></a><a href="https://github.com/murpiano/nmea2ip">GitHub</a></div><p id="status" role="status" class="status"></p>
     </aside>
   </main>
-  <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-header"><h2 id="modal-title"></h2><button id="close-modal" aria-label="Закрыть">×</button></div><div id="modal-content"></div></dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-header"><h2 id="settings-title" data-i18n="settings"></h2><button class="icon-plain" data-close data-label="close">✕</button></div>
+    <div class="settings-controls"><div><h3 data-i18n="settings_language"></h3><div class="settings-segments"><button data-language="ru">RU</button><button data-language="en">ENG</button></div></div><div><h3 data-i18n="settings_palette"></h3><div class="settings-segments"><button data-theme="dark" data-i18n="settings_dark"></button><button data-theme="light" data-i18n="settings_light"></button></div></div></div>
+    <div class="baud-group"><h3 id="baud-label" data-i18n="settings_usb_baud"></h3><div class="baud-row"><button id="baud-field" aria-labelledby="baud-label baud-value" aria-haspopup="listbox" aria-expanded="false" aria-controls="baud-options"><span id="baud-value">9600</span><span aria-hidden="true">⌄</span></button><button id="apply-baud" data-i18n="settings_usb_apply" disabled></button></div><div id="baud-options" role="listbox" aria-labelledby="baud-label" hidden></div><p id="baud-hint" class="hint"></p></div>
+    <iframe id="signature" title="Authored by murpiano" class="signature" src="about:blank"></iframe>
+  </dialog>
+  <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="editor-title"><h2 id="editor-title"></h2><form id="recipient-form" novalidate>
+    <label class="sr-only" for="recipient-name" data-i18n="hint_name"></label><input id="recipient-name" class="field" maxlength="40" data-placeholder="hint_name">
+    <label class="sr-only" for="recipient-host" data-i18n="hint_ip"></label><input id="recipient-host" class="field" inputmode="decimal" data-placeholder="hint_ip" aria-describedby="form-error">
+    <label class="sr-only" for="recipient-port" data-i18n="hint_port"></label><input id="recipient-port" class="field" type="number" min="1" max="65535" data-placeholder="hint_port" aria-describedby="form-error">
+    <div class="protocol-row"><label><input type="radio" name="protocol" value="UDP" checked>UDP</label><label><input type="radio" name="protocol" value="TCP">TCP</label></div>
+    <label class="switch-row listen-row"><span data-i18n="listen_mode"></span><input id="recipient-listen" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+    <p id="form-error" class="error" role="alert"></p><div class="dialog-actions"><button type="button" data-close data-i18n="cancel_button"></button><button type="submit" data-i18n="save_button"></button></div>
+  </form></dialog>
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title"><h2 id="info-title"></h2><div id="info-content"></div><div class="dialog-actions"><button data-close data-i18n="ok_button"></button></div></dialog>
 </body>
 </html>
