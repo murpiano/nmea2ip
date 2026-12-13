@@ -1,4 +1,4 @@
-package com.fixpipe.nmeabroadcaster
+package com.fixpipe.nmea2ip
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -40,7 +40,7 @@ class NmeaForegroundService : Service() {
     companion object {
         private const val CHANNEL_ID = "nmea_broadcast"
         private const val NOTIF_ID = 1
-        private const val ACTION_USB_PERMISSION = "com.fixpipe.nmeabroadcaster.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "com.fixpipe.nmea2ip.USB_PERMISSION"
     }
 
     private val handler = Handler(Looper.getMainLooper())

@@ -1,4 +1,4 @@
-package com.fixpipe.nmeabroadcaster
+package com.fixpipe.nmea2ip
 
 import android.graphics.Color
 import android.os.Bundle

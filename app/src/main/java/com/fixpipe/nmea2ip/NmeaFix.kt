@@ -1,4 +1,4 @@
-package com.fixpipe.nmeabroadcaster
+package com.fixpipe.nmea2ip
 
 data class NmeaFix(
     val fixType: Int,    // 0=none, 1=2D, 2=3D/GPS, 4=RTK fixed, 5=RTK float

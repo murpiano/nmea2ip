@@ -14,7 +14,7 @@ val hasReleaseSigning = listOf(
 ).all { !it.isNullOrBlank() }
 
 android {
-    namespace = "com.fixpipe.nmeabroadcaster"
+    namespace = "com.fixpipe.nmea2ip"
     compileSdk = 35
 
     defaultConfig {

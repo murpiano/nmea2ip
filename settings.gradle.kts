@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NmeaBroadcaster"
+rootProject.name = "NMEA2IP"
 include(":app")

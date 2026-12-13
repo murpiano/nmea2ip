@@ -1,4 +1,4 @@
-package com.fixpipe.nmeabroadcaster
+package com.fixpipe.nmea2ip
 
 /**
  * Routes NMEA sentences from phone and/or external USB GNSS to NmeaHub.
