@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Интерактивная демоверсия NMEA2IP: виртуальные GNSS телефона и USB-приёмника, спутники и поток NMEA.">
+  <meta name="color-scheme" content="dark light">
+  <title>NMEA2IP — демоверсия</title>
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="page-header"><a class="brand" href="https://github.com/murpiano/nmea2ip"><img src="./icon.png" width="36" height="36" alt="">NMEA2IP</a><span>Интерактивная демоверсия</span><button id="theme" aria-label="Включить светлую тему">Светлая тема</button></header>
+  <main class="workspace">
+    <section class="device" aria-label="Демоверсия приложения">
+      <header class="app-header"><h1>NMEA2IP</h1><button id="settings" aria-label="Настройки">⚙</button><button id="receivers">Получатели <b id="receiver-count">1</b></button></header>
+      <nav class="source-selector" aria-label="Источник GNSS"><button data-source="phone" aria-pressed="true">Телефон</button><button data-source="usb" aria-pressed="false">USB</button><button data-source="combined" aria-pressed="false">Совмещённый</button></nav>
+      <p class="source-caption" id="source-caption">GNSS телефона · симуляция выключена</p>
+      <div class="app-body">
+        <section class="fix"><span class="fix-light" id="fix-light" aria-hidden="true"></span><div><h2>СТАТУС РЕШЕНИЯ</h2><strong id="fix-label">Нет сигнала</strong><p id="fix-detail">Включите симуляцию справа или ниже</p></div></section>
+        <div class="coordinate-toolbar"><span>WGS-84</span><div class="segments" aria-label="Формат координат"><button data-format="d" aria-pressed="true">D</button><button data-format="dm" aria-pressed="false">DM</button><button data-format="dms" aria-pressed="false">DMS</button></div></div>
+        <section class="coordinates" aria-label="Координаты"><div><span>LAT</span><output id="latitude">—</output></div><div><span>LON</span><output id="longitude">—</output></div></section>
+        <section class="satellites"><div class="section-heading"><h2>СПУТНИКИ</h2><span>Исп. / видно</span></div><div id="satellites"></div></section>
+        <section class="nmea-card"><div class="section-heading"><h2>ПОСЛЕДНИЕ NMEA</h2><button id="nmea-help" aria-label="Что означают сообщения NMEA?">?</button></div><pre id="nmea">Включите симуляцию, чтобы увидеть сообщения.</pre></section>
+      </div>
+    </section>
+    <aside class="simulation-panel" aria-labelledby="simulation-title">
+      <div class="panel-intro"><span class="eyebrow">ПРИЛОЖЕНИЕ В БРАУЗЕРЕ</span><h2 id="simulation-title">Попробуйте<br>без приёмника.</h2><p>Включите сигнал, выберите источник и посмотрите, как NMEA2IP получает навигационные данные.</p></div>
+      <section class="controls-card">
+        <label class="switch-row primary-switch"><span>Симуляция<small id="simulation-state">Выключена</small></span><input id="simulation" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+        <div id="signal-controls">
+          <label class="switch-row"><span>GNSS телефона<small id="phone-quality">Нет сигнала</small></span><input id="phone-signal" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></label>
+          <label class="switch-row"><span>USB-приёмник<small id="usb-quality">Нет сигнала</small></span><input id="usb-signal" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></label>
+        </div>
+        <p class="hint">В совмещённом режиме отключите USB-сигнал: приложение выберет GNSS телефона.</p>
+      </section>
+      <div class="stream-summary"><div><span>Выбранный источник</span><strong id="active-source">Телефон</strong></div><div><span>Сообщений получателям</span><strong id="sent-count">0</strong></div><div><span>Время, МСК</span><strong id="clock">—</strong></div></div>
+      <p class="demo-note">Все данные вымышлены. Демо не обращается к геолокации или USB и не отправляет TCP/UDP-пакеты. Настройки действуют до обновления страницы.</p>
+      <div class="page-links"><a href="https://github.com/murpiano/nmea2ip/releases/latest">Скачать</a><a href="https://github.com/murpiano/nmea2ip">GitHub</a></div>
+      <p id="status" role="status" class="status"></p>
+    </aside>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-header"><h2 id="modal-title"></h2><button id="close-modal" aria-label="Закрыть">×</button></div><div id="modal-content"></div></dialog>
+</body>
+</html>
