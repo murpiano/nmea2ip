@@ -1,0 +1,6 @@
+Android UI fonts, distributed unmodified. License notices are in NOTICE (line wrapping adjusted; text unchanged).
+
+Roboto-Regular.ttf: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/master-soong/data/fonts/Roboto-Regular.ttf?format=TEXT
+Roboto-Bold.ttf: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/master-soong/data/fonts/Roboto-Bold.ttf?format=TEXT
+DroidSansMono.ttf: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/master-soong/data/fonts/DroidSansMono.ttf?format=TEXT
+NOTICE: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/master-soong/data/fonts/NOTICE?format=TEXT

@@ -31,3 +31,28 @@ assert(coordinate(54.999999999, 'dm') === '55° 0.0000′ N', 'Minutes carry cor
 assert(coordinate(-19.999999999, 'dms', false) === '20° 0′ 0.00″ W', 'Seconds carry and west hemisphere');
 assert(receiver('phone', 1, true, date).lat !== phone.lat, 'Simulation moves');
 console.log('Simulation checks passed: checksum, source selection, signal loss, UTC, coordinates, satellite totals, rounding.');
+
+// A full cycle must agree with the displayed constellation counts, not repeat
+// navigation lines just to fill the terminal.
+for (const source of ['phone', 'usb']) {
+  const fix = receiver(source, 0, true, date);
+  assert(fix.sentences.length >= 20 && fix.sentences.length <= 30, 'Full epoch contains 20–30 distinct messages');
+  assert(new Set(fix.sentences).size === fix.sentences.length, 'Epoch contains no duplicated filler sentences');
+  assert(fix.sentences.every(s => s.length + 2 <= 82), 'NMEA sentences fit the 82-byte limit including CRLF');
+  const systems = [['GP',1],['GL',2],['GB',4],['GA',3],['GQ',5]];
+  systems.forEach(([talker, systemId], index) => {
+    const pages = fix.sentences.filter(s => s.startsWith(`$${talker}GSV`)).map(s=>s.slice(1,s.indexOf('*')).split(','));
+    const prns = pages.flatMap(p => p.slice(4,-1).filter((_,i)=>i%4===0));
+    assert(pages.every((p,i)=>Number(p[1])===pages.length && Number(p[2])===i+1), 'GSV pages have consistent numbering');
+    assert(new Set(prns).size===fix.satellites[index].visible, 'GSV satellites match the visible bar');
+    const gsa=fix.sentences.find(s=>s.startsWith('$GNGSA')&&s.slice(1,s.indexOf('*')).split(',').at(-1)===String(systemId)).split(',');
+    const used=gsa.slice(3,15).filter(Boolean);
+    assert(used.length===fix.satellites[index].used, 'GSA satellite count matches the used bar');
+    assert(used.every(prn=>prns.includes(prn)), 'Every used satellite exists in GSV');
+  });
+}
+const {wgs84ToSk42,appCoordinate}=await import('./simulation.mjs');
+const converted=wgs84ToSk42(54.658703,19.934126);
+assert(Math.abs(converted[0]-54.658912268553216)<1e-10 && Math.abs(converted[1]-19.936310218431576)<1e-10, 'Datum conversion retains the Android model');
+assert(appCoordinate(-19.5,'dm')==='-19°30.0000′','Display uses the Android signed coordinate format');
+console.log('Full-epoch checks passed: GSA/GSV totals, pagination, unique sentences, length, datum and format.');
