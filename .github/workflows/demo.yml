@@ -1,0 +1,53 @@
+name: Browser demo
+
+on:
+  push:
+    branches: [main]
+    paths: ['demo/**', '.github/workflows/demo.yml']
+  pull_request:
+    paths: ['demo/**', '.github/workflows/demo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check browser modules and simulation
+        run: |
+          node --check demo/app.mjs
+          node --check demo/simulation.mjs
+          node demo/simulation.test.mjs
+      - name: Prepare static site
+        run: |
+          mkdir -p _site
+          cp demo/index.html demo/styles.css demo/app.mjs demo/simulation.mjs demo/icon.png _site/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify-demo
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Publish demo
+        id: deployment
+        uses: actions/deploy-pages@v4

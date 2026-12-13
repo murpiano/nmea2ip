@@ -6,7 +6,7 @@
 
 ---
 
-NMEA2IP is an Android app written in Kotlin that streams NMEA-0183 sentences from a phone or external USB GNSS receiver to devices on the local network.
+NMEA2IP is an app for Android phones that streams NMEA-0183 sentences from a phone or external USB GNSS receiver to devices on the local network.
 
 [![CI](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml/badge.svg)](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/latest)
@@ -25,6 +25,12 @@ Open the app to see live GPS coordinates, fix quality, and satellite counts per 
 ### Source selection
 
 `NmeaForegroundService.kt` reads the phone's GNSS data and manages the external USB receiver through `UsbNmeaReader.kt`. Selectable USB serial speeds are 4800, 9600, 19200, 38400, 57600, and 115200 baud; 9600 is the default. `NmeaSourceManager.kt` runs both sources in Combined mode, scores each GGA epoch by fix type, satellite count, and HDOP, and forwards the winning source's sentences.
+
+### Browser demo
+
+The static demo in `demo/` simulates phone and USB GNSS receivers, source selection, satellite counts, and RMC/GGA messages. Turn on **Симуляция** to start, then disable either virtual signal to try failover in Combined mode. Receiver connections are simulated: the demo does not access location or USB hardware and does not send TCP/UDP traffic.
+
+Run it locally with `python3 -m http.server 4173 --directory demo`, then open `http://localhost:4173`.
 
 ### Satellite counting
 
@@ -74,6 +80,12 @@ CI runs the Android verification task on Java 17:
 
 ```bash
 ./gradlew check --no-daemon
+```
+
+The browser simulation checks run without additional packages:
+
+```bash
+node demo/simulation.test.mjs
 ```
 
 ## API
