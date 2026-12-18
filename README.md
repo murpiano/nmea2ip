@@ -9,7 +9,7 @@
 NMEA2IP is an app for Android phones that streams NMEA-0183 sentences from a phone or external USB GNSS receiver to devices on the local network.
 
 [![CI](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml/badge.svg)](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml)
-[![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/tag/v1.3.6)
+[![Release](https://img.shields.io/badge/release-v1.3.6-informational)](https://github.com/murpiano/nmea2ip/releases/tag/v1.3.6)
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
 [Download](https://github.com/murpiano/nmea2ip/releases/tag/v1.3.6)&emsp;[Demo](https://murpiano.github.io/nmea2ip/?v=1.3.6)
