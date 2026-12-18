@@ -9,10 +9,10 @@
 NMEA2IP is an app for Android phones that streams NMEA-0183 sentences from a phone or external USB GNSS receiver to devices on the local network.
 
 [![CI](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml/badge.svg)](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml)
-[![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/latest)
+[![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/tag/v1.3.6)
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[Download](https://github.com/murpiano/nmea2ip/releases/latest)&emsp;[Demo](https://murpiano.github.io/nmea2ip/)
+[Download](https://github.com/murpiano/nmea2ip/releases/tag/v1.3.6)&emsp;[Demo](https://murpiano.github.io/nmea2ip/?v=1.3.6)
 
 [What you can do](#what-you-can-do)&emsp;[How it works](#how-it-works)&emsp;[Install](#install)&emsp;[Permissions](#permissions)&emsp;[API](#api)&emsp;[Rough edges](#rough-edges)
 
@@ -38,7 +38,7 @@ Run it locally with `python3 -m http.server 4173 --directory demo`, then open `h
 
 ## Install
 
-[Download](https://github.com/murpiano/nmea2ip/releases/latest)
+[Download](https://github.com/murpiano/nmea2ip/releases/tag/v1.3.6)
 
 ### For users
 

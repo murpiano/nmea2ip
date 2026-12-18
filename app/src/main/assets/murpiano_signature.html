@@ -19,12 +19,33 @@
 <script>window.open = function(url) { if (url) window.location.href = url; };</script>
 </head>
 <body>
+<!-- murpiano signature: TOUCH variant, for mobile/tablet where there is no
+     cursor to hover. Same fixed palette/markup as snippet.html, but the
+     interaction is driven by scroll position and a tap instead of pointer
+     events:
+       - When the badge becomes fully visible in the viewport, the cat waits
+         one second and then wakes on its own: the paw rises smoothly and rests
+         on the name, the name tilts, the eyes open and then blink
+         periodically for as long as the badge stays fully visible. Scrolling
+         it out and back in replays the whole sequence (with the same 1 s
+         delay). Scrolling away before the delay elapses cancels the pending
+         wake-up.
+       - A tap swats three times at a fixed point above the end of the name
+         (not the touch point), eyes turn red for the swats, then pulse once
+         large, then the link opens. Runs in about a second.
+     Do not add pointer/hover listeners here — that is snippet.html's job.
+     Keep this file's physics (renderPaw/springName) in sync with
+     snippet.html's by hand if one changes; they are deliberately
+     duplicated, not shared, to keep each variant a single self-contained
+     paste. -->
+
 <style>
   .mp-signature {
     box-sizing: border-box;
     display: inline-flex;
     position: relative;
     z-index: 0;
+    overflow: hidden;
     align-items: center;
     justify-content: center;
     gap: 8px;
@@ -55,14 +76,14 @@
   .mp-signature__glow {
     position: absolute;
     inset: -1px;
-    border-radius: inherit;
-    box-shadow: 0 0 10px 2.5px rgba(216, 178, 92, .5);
+    border-radius: 9px;
+    box-shadow: inset 0 0 10px 2.5px rgba(216, 178, 92, .5);
     opacity: 0;
     pointer-events: none;
-    z-index: -1;
+    z-index: 1;
   }
 
-  .mp-signature__label { display: inline-block; color: #272925; }
+  .mp-signature__label { position: relative; z-index: 2; display: inline-block; color: #272925; }
   .mp-signature__label strong { font-weight: 700; color: #272925; }
   .mp-signature__name {
     position: relative;
@@ -81,6 +102,8 @@
   }
 
   .mp-signature__mark {
+    position: relative;
+    z-index: 2;
     display: block;
     flex: 0 0 auto;
     width: 36px;
@@ -115,6 +138,12 @@
   .mp-signature--awake .mp-cat--idle { opacity: 0; }
   .mp-signature--awake .mp-cat--hello { opacity: 1; }
 
+  /* Swats + pulse: color only. Size is set directly on the rect's x/y/
+     width/height attributes from JS (see below) rather than through CSS
+     geometry properties — combining those with a transform-box: fill-box
+     scale (tried first) renders unreliably on nested, viewBox-scaled SVG
+     in at least one tested engine. Same lesson as the hover variant's
+     filter-animation fragility: drive SVG geometry from JS, not CSS. */
   .mp-signature--hunt .mp-eye-l,
   .mp-signature--hunt .mp-eye-r {
     fill: #ff6257;
@@ -265,10 +294,17 @@
 
 <script>
   (function () {
+    // Timeline: fully in viewport -> paw lands on the name -> name tips ->
+    // eyes blink forever while visible. A tap/click runs three fixed-point
+    // swats (red eyes), one eye pulse, then opens the link.
     const SHOULDER = { x: 28, y: 145 };
     const TUCKED = { x: 28, y: 193 };
-    const SWAT_PERIOD = 450;
-    const HOLD_MS = 650;
+    const PAW_RISE_MS = 800;
+    const SWAT_PERIOD = 450;   // ms per swat, 3 swats total
+    const HOLD_MS = 650;       // hold the final, biggest swat size before navigating
+    // Golden eye breathing while the paw rests on the name: same wave and
+    // colors as the hover variant's glowFrame()/applyGlow(), just driven
+    // continuously instead of attack/release on pointer enter/leave.
     const GLOW_PERIOD = 3200;
     const EYE_FADE_MS = 1400;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -278,6 +314,7 @@
       return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) };
     }
     function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+    function smoothstep(t) { return t * t * (3 - 2 * t); }
 
     document.querySelectorAll('.mp-signature').forEach(function (sig) {
       const svg = sig.querySelector('.mp-signature__mark');
@@ -293,6 +330,9 @@
         { el: svg.querySelector('.mp-eye-l'), cx: 39, cy: 57 },
         { el: svg.querySelector('.mp-eye-r'), cx: 67, cy: 57 }
       ];
+      // Base/peak corner + size for the golden breathing glow, same numbers
+      // as the hover variant's EYE_SPECS (corner-offset so growth stays
+      // visually centered without needing a transform).
       const glowSpecs = [
         { el: svg.querySelector('.mp-eye-l'), x0: 38, y0: 56, x1: 35.5, y1: 53.5 },
         { el: svg.querySelector('.mp-eye-r'), x0: 66, y0: 56, x1: 63.5, y1: 53.5 }
@@ -304,6 +344,9 @@
       let hunting = false;
       let planted = false;
       let paw = { x: TUCKED.x, y: TUCKED.y };
+      let pawRiseStart = null;
+      let pawRiseFrom = { x: TUCKED.x, y: TUCKED.y };
+      let pawRisen = false;
       let nameAngle = 0;
       let nameVelocity = 0;
       let frameId = 0;
@@ -334,6 +377,8 @@
         return toSvg(rect.left + rect.width / 2, rect.top + rect.height / 2);
       }
 
+      // Same limb solver as snippet.html's renderPaw; kept duplicated on
+      // purpose (see file header) rather than shared between the two files.
       function renderPaw(x, y, rotation) {
         const dx = x - SHOULDER.x;
         const dy = y - SHOULDER.y;
@@ -441,8 +486,11 @@
         let strikeContact = null;
 
         if (hunting) {
+          pawRisen = true;
           const elapsed = time - swatStarted;
           if (elapsed >= 3 * SWAT_PERIOD) {
+            // All three swats done; freeze at the hit point (not guard)
+            // so the paw stays pressed on the name until navigation.
             goal = hunting.hit; pawRotation = 18;
           } else {
             const swatIndex = Math.floor(elapsed / SWAT_PERIOD);
@@ -458,16 +506,26 @@
             else { goal = hit; pawRotation = 18; }
           }
           planted = false;
-        } else if (pawVisible && goal) {
+        } else if (pawVisible && goal && pawRisen) {
           const gap = Math.hypot(goal.x - paw.x, goal.y - paw.y);
           if (gap < 2) planted = true;
         } else {
           planted = false;
         }
 
-        const smoothing = Math.min(1, dt / (hunting ? 15 : 65));
-        paw.x += (goal.x - paw.x) * smoothing;
-        paw.y += (goal.y - paw.y) * smoothing;
+        if (pawVisible && !hunting && !pawRisen && !reduceMotion.matches) {
+          if (pawRiseStart === null) {
+            pawRiseStart = time;
+            pawRiseFrom = { x: paw.x, y: paw.y };
+          }
+          const progress = Math.min(1, (time - pawRiseStart) / PAW_RISE_MS);
+          paw = mixPoint(pawRiseFrom, goal, smoothstep(progress));
+          if (progress === 1) { pawRisen = true; planted = true; }
+        } else {
+          const smoothing = reduceMotion.matches ? 1 : Math.min(1, dt / (hunting ? 15 : 65));
+          paw.x += (goal.x - paw.x) * smoothing;
+          paw.y += (goal.y - paw.y) * smoothing;
+        }
         if (strikeContact) { paw.x = strikeContact.x; paw.y = strikeContact.y; }
 
         springName(dt);
@@ -500,6 +558,10 @@
         }
       }
 
+      // Same wave as the hover variant's glowFrame(): attacks over
+      // EYE_FADE_MS, then breathes on a GLOW_PERIOD cosine cycle. Driven
+      // continuously from glowStart rather than attack/release, since
+      // there is no pointer leaving to decay from.
       function startGlow() {
         glowActive = true;
         glowStart = performance.now();
@@ -533,6 +595,8 @@
       function appear() {
         if (awake) return;
         awake = true;
+        pawRiseStart = null;
+        pawRisen = reduceMotion.matches;
         clearTimers();
         sig.classList.add('mp-signature--awake');
         ensureLoop();
@@ -548,9 +612,13 @@
       function disappear() {
         if (!awake) return;
         awake = false;
+        pawRiseStart = null;
+        pawRisen = false;
         clearTimers();
         sig.classList.remove('mp-signature--awake', 'mp-signature--eyes-on', 'mp-signature--paw-visible', 'mp-signature--lean');
         glowActive = false;
+        // Do not cancel the frame: the name finishes its last wobble, and
+        // appear() can run again the next time the badge is fully visible.
       }
 
       const observer = new window.IntersectionObserver(function (entries) {
@@ -580,6 +648,10 @@
         });
       }
 
+      // Each swat lands bigger than the last and stays there — not a single
+      // jump followed by one final pulse. SWAT_SIZES[i] is set right as
+      // the i-th paw strike makes contact (the "else if (phase < .55)"
+      // branch above, roughly mid-cycle).
       const SWAT_SIZES = [9, 15, 22];
 
       function runSwats(done) {
@@ -587,6 +659,9 @@
         const hit = contactPoint ? { x: contactPoint.x, y: contactPoint.y - 6 } : { x: 58, y: 42 };
         hunting = { hit: hit, guard: { x: -9, y: 113 } };
         sig.classList.add('mp-signature--hunt');
+        // Clear any leftover inline glow filter/geometry from the idle
+        // breathing — the hunt CSS rule only sets fill, so a stale inline
+        // filter would otherwise keep showing the golden glow, not red.
         glowSpecs.forEach(function (spec) { if (spec.el) spec.el.style.filter = ''; });
         if (glowEl) glowEl.style.opacity = '1';
         setEyeSize(2);
@@ -604,8 +679,15 @@
         }, 3 * SWAT_PERIOD + HOLD_MS);
       }
 
+      // A plain element with role="link", not a real <a href>, on purpose:
+      // some embedding pages attach their own click handling to real
+      // anchors (to open external links themselves), and that can fire
+      // before — or instead of — the swat sequence below, regardless of
+      // preventDefault/stopPropagation here. Navigation is entirely our
+      // own window.open() call, timed off the end of runSwats().
       function activate() {
-        if (reduceMotion.matches || tapping) return;
+        if (tapping) return;
+        if (reduceMotion.matches) { window.open(sig.dataset.href, '_blank', 'noopener,noreferrer'); return; }
         tapping = true;
         runSwats(function () {
           tapping = false;
@@ -625,5 +707,6 @@
     });
   })();
 </script>
+
 </body>
 </html>
