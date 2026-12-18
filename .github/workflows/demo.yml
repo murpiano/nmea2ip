@@ -42,6 +42,7 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      deployments: write
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -53,3 +54,23 @@ jobs:
       - name: Publish demo
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Keep only current Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="${{ steps.deployment.outputs.page_url }}"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsSL "${url%/}/signature-touch.html?rev=${GITHUB_SHA}" | grep -q 'box-shadow: inset 0 0 10px'; then
+              break
+            fi
+            if [ "$attempt" -eq 10 ]; then exit 1; fi
+            sleep 3
+          done
+          ids=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=100" --paginate --jq '.[].id')
+          current=$(printf '%s\n' "$ids" | head -n 1)
+          test -n "$current"
+          printf '%s\n' "$ids" | tail -n +2 | while read -r id; do
+            test -n "$id" || continue
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses" -f state=inactive >/dev/null
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/deployments/${id}" >/dev/null
+          done
