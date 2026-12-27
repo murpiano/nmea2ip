@@ -1,52 +1,56 @@
 <h1><img src="resources/logo/nmea2ip-logo.png" width="48" valign="middle"> NMEA2IP</h1>
 
+Русский&emsp;[English](README.en.md)
+
 <p>
-  <img src="docs/screenshot-home-dark.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-receivers-dark.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-home-light.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-receivers-light.png" width="24.5%">
+  <img src="docs/screenshot-home-dark-ru.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-receivers-dark-ru.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-home-light-ru.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-receivers-light-ru.png" width="24.5%">
 </p>
+
+Русский интерфейс браузерной демонстрации; навигационные данные моделируются.
 
 ---
 
-NMEA2IP is an app for Android phones that streams NMEA-0183 sentences from a phone or external USB GNSS receiver to devices on the local network.
+NMEA2IP – приложение для смартфонов Android, которое передаёт сообщения NMEA-0183 от телефона или внешнего USB-приёмника ГНСС устройствам в локальной сети.
 
 [![CI](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml/badge.svg)](https://github.com/murpiano/nmea2ip/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/murpiano/nmea2ip?color=informational)](https://github.com/murpiano/nmea2ip/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[Download](https://github.com/murpiano/nmea2ip/releases/latest)&emsp;[Demo](https://murpiano.github.io/nmea2ip/)
+[Скачать](https://github.com/murpiano/nmea2ip/releases/latest)&emsp;[Демонстрация](https://murpiano.github.io/nmea2ip/)
 
-[What you can do](#what-you-can-do)&emsp;[How it works](#how-it-works)&emsp;[Install](#install)&emsp;[Permissions](#permissions)&emsp;[API](#api)&emsp;[Rough edges](#rough-edges)
+[Возможности](#возможности)&emsp;[Как это работает](#как-это-работает)&emsp;[Установка](#установка)&emsp;[Разрешения](#разрешения)&emsp;[API](#api)&emsp;[Ограничения](#ограничения)
 
-## What you can do
+## Возможности
 
-Open the app to see live GPS coordinates, fix quality, and satellite counts per constellation (GPS, GLONASS, BeiDou, Galileo, QZSS). Choose a source – the phone's built-in GPS, an external GNSS receiver connected over USB Type-C, or combined mode that picks the higher-quality source automatically. Add one or more recipients: a UDP target, a TCP push target, or a TCP listen port. The app forwards every NMEA sentence to all enabled recipients in real time. Coordinates can be displayed in WGS-84 or SK-42 (Krassovsky 1940) with three format options: decimal degrees, degrees+minutes, or degrees+minutes+seconds. Tap the **?** next to the last NMEA message to see each sentence broken down line by line, with a plain-language explanation of what it carries.
+Приложение показывает текущие координаты GPS, качество решения и количество спутников по системам GPS, ГЛОНАСС, BeiDou, Galileo и QZSS. Выберите встроенный GPS телефона, внешний приёмник ГНСС через USB Type-C или комбинированный режим с автоматическим выбором более качественного источника. Добавьте получателей: UDP, исходящее TCP-подключение или прослушиваемый TCP-порт. Каждое сообщение NMEA передаётся всем включённым получателям в реальном времени. Координаты отображаются в WGS-84 или СК-42 (эллипсоид Красовского 1940) в трёх форматах: градусы; градусы и минуты; градусы, минуты и секунды. Кнопка **?** рядом с последним сообщением NMEA открывает построчную расшифровку его содержимого.
 
-## How it works
+## Как это работает
 
-### Source selection
+### Выбор источника
 
-`NmeaForegroundService.kt` reads the phone's GNSS data and manages the external USB receiver through `UsbNmeaReader.kt`. Selectable USB serial speeds are 4800, 9600, 19200, 38400, 57600, and 115200 baud; 9600 is the default. `NmeaSourceManager.kt` runs both sources in Combined mode, scores each GGA epoch by fix type, satellite count, and HDOP, and forwards the winning source's sentences.
+`NmeaForegroundService.kt` читает данные ГНСС телефона и управляет внешним USB-приёмником через `UsbNmeaReader.kt`. Доступные скорости последовательного порта: 4800, 9600, 19200, 38400, 57600 и 115200 бод; по умолчанию – 9600. В комбинированном режиме `NmeaSourceManager.kt` запускает оба источника, оценивает каждую эпоху GGA по типу решения, числу спутников и HDOP, затем передаёт сообщения выбранного источника.
 
-### Browser demo
+### Демонстрация в браузере
 
-The static demo in `demo/` simulates phone and USB GNSS receivers, source selection, satellite counts, and RMC/GGA messages. Turn on **Симуляция** to start, then disable either virtual signal to try failover in Combined mode. Receiver connections are simulated: the demo does not access location or USB hardware and does not send TCP/UDP traffic.
+Статическая демонстрация в `demo/` моделирует ГНСС телефона и USB-приёмника, выбор источника, количество спутников и сообщения RMC/GGA. Включите **Симуляция**, затем отключите один из виртуальных сигналов для проверки переключения в комбинированном режиме. Подключения моделируются: демонстрация не запрашивает геопозицию, не обращается к USB и не передаёт TCP/UDP-трафик.
 
-Run it locally with `python3 -m http.server 4173 --directory demo`, then open `http://localhost:4173`.
+Для локального запуска выполните `python3 -m http.server 4173 --directory demo` и откройте `http://localhost:4173`.
 
-### Satellite counting
+### Подсчёт спутников
 
-`NmeaForegroundService.kt` receives `GnssStatus` entries per tracked *signal*, so a multi-frequency receiver can report the same satellite twice. Counts are deduplicated by `(constellation, svid)` before being shown. A single zero reading is held for up to 3 seconds before the displayed count drops.
+`NmeaForegroundService.kt` получает записи `GnssStatus` для каждого отслеживаемого *сигнала*, поэтому многочастотный приёмник может сообщить об одном спутнике дважды. Перед отображением повторы исключаются по `(constellation, svid)`. При единичном нулевом значении предыдущее количество сохраняется до 3 секунд.
 
-## Install
+## Установка
 
-[Download](https://github.com/murpiano/nmea2ip/releases/latest)
+[Скачать](https://github.com/murpiano/nmea2ip/releases/latest)
 
-### For users
+### Для пользователей
 
-Requires Android 8.0 or newer. Download [nmea2ip.apk](https://github.com/murpiano/nmea2ip/releases/latest/download/nmea2ip.apk), open it on your phone, and allow installation from this source when prompted.
+Нужен Android 8.0 или новее. Скачайте [nmea2ip.apk](https://github.com/murpiano/nmea2ip/releases/latest/download/nmea2ip.apk), откройте на телефоне и разрешите установку из этого источника при запросе.
 
-### For developers
+### Для разработчиков
 
-Requires Android Studio or the Android command-line tools with SDK API 26 or newer, plus a device or emulator running Android 8.0 or newer.
+Нужны Android Studio или инструменты командной строки Android с SDK API 26 или новее, а также устройство или эмулятор с Android 8.0 или новее.
 
 ```bash
 git clone https://github.com/murpiano/nmea2ip.git
@@ -55,34 +59,34 @@ cd nmea2ip
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Permissions
+## Разрешения
 
-| Permission | Why |
+| Разрешение | Назначение |
 |---|---|
-| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Read raw NMEA sentences and satellite status from the system GPS stack |
-| `INTERNET` | Forward NMEA to recipients over UDP or TCP |
-| `ACCESS_NETWORK_STATE` | Declared for network state access; the current app does not use it |
-| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_LOCATION` | Keep GNSS reading and forwarding active while the app is in the background |
-| `POST_NOTIFICATIONS` | Show the foreground service notification on Android 13 and newer |
+| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Чтение исходных сообщений NMEA и состояния спутников из системного GPS |
+| `INTERNET` | Передача NMEA получателям по UDP или TCP |
+| `ACCESS_NETWORK_STATE` | Объявлено для доступа к состоянию сети; текущая версия не использует его |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_LOCATION` | Чтение ГНСС и передача данных в фоновом режиме |
+| `POST_NOTIFICATIONS` | Уведомление фоновой службы на Android 13 и новее |
 
-Android also asks for access when a USB receiver is connected. The app does not store coordinates or send them anywhere except the recipients you configure.
+При подключении USB-приёмника Android также запрашивает доступ к нему. Приложение не сохраняет координаты и передаёт их только настроенным вами получателям.
 
-## Hardware requirements
+## Требования к устройству
 
-| Feature | Required | Used for |
+| Возможность | Обязательность | Назначение |
 |---|---|---|
-| GPS / Location | Yes | Reading NMEA sentences and satellite status from the phone's built-in GNSS |
-| USB Host (OTG) | Optional | Connecting an external USB GNSS receiver in External or Combined mode |
+| GPS / геопозиция | Обязательно | Чтение NMEA и состояния спутников встроенного ГНСС телефона |
+| USB Host (OTG) | Необязательно | Внешний USB-приёмник ГНСС во внешнем или комбинированном режиме |
 
-## Testing
+## Проверка
 
-CI runs the Android verification task on Java 17:
+CI выполняет проверку Android на Java 17:
 
 ```bash
 ./gradlew check --no-daemon
 ```
 
-The browser simulation checks run without additional packages:
+Проверки браузерной симуляции запускаются без дополнительных пакетов:
 
 ```bash
 node demo/simulation.test.mjs
@@ -90,30 +94,30 @@ node demo/simulation.test.mjs
 
 ## API
 
-NMEA-0183 sentences, sent as-is (checksum untouched) over TCP or UDP, each line terminated with CRLF. Port 10110 is the pre-filled default, matching the common convention used by OpenCPN and similar chartplotter software – any port can be set per recipient.
+Сообщения NMEA-0183 передаются по TCP или UDP без изменений, включая контрольную сумму; каждая строка завершается CRLF. По умолчанию указан порт 10110, принятый в OpenCPN и подобных картографических программах. Для каждого получателя можно указать другой порт.
 
-| Mode | Transport | Default port | Notes |
+| Режим | Транспорт | Порт по умолчанию | Примечание |
 |---|---|---|---|
-| Listen (server) | TCP | `10110` | App opens a `ServerSocket`; multiple clients can connect and receive the stream |
-| Connect (client) | TCP | `10110` | App connects to a configured IP:port and pushes the stream, reconnecting on write failure |
-| Connect (client) | UDP | `10110` | App sends each sentence as a datagram to a configured IP:port |
+| Прослушивание (сервер) | TCP | `10110` | Приложение открывает `ServerSocket`; несколько клиентов могут подключаться и получать поток |
+| Подключение (клиент) | TCP | `10110` | Подключение к указанным IP и порту, передача потока и переподключение при ошибке записи |
+| Подключение (клиент) | UDP | `10110` | Каждое сообщение отправляется отдельной датаграммой на указанные IP и порт |
 
-## Where things live
+## Структура проекта
 
 ```text
 app/src/main/java/com/fixpipe/nmea2ip/
-├── MainActivity.kt              main screen and settings controls
-├── NmeaForegroundService.kt    GNSS and USB reading in the background
-├── NmeaSourceManager.kt        phone / external / combined source routing
-└── NmeaHub.kt                  UDP/TCP send and TCP listen
+├── MainActivity.kt              главный экран и настройки
+├── NmeaForegroundService.kt    чтение ГНСС и USB в фоне
+├── NmeaSourceManager.kt        выбор источника: телефон / внешний / комбинированный
+└── NmeaHub.kt                  передача UDP/TCP и прослушивание TCP
 ```
 
-The foreground service reads NMEA data; the source manager selects sentences and the hub forwards them to recipients.
+Фоновая служба читает NMEA, менеджер источников выбирает сообщения, а сетевой модуль передаёт их получателям.
 
-## Rough edges
+## Ограничения
 
-- TCP client mode reconnects on every write failure with no backoff.
-- The TCP listen server accepts connections without authentication.
+- TCP-клиент переподключается после каждой ошибки записи без увеличения задержки между попытками.
+- Сервер TCP принимает подключения без авторизации.
 
 ---
 
