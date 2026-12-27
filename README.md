@@ -6,8 +6,6 @@
   <img src="docs/screenshot-home-dark-ru.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-receivers-dark-ru.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-home-light-ru.png" width="24.5%"><img src="docs/screenshot-gap.png" width="4" height="1" alt=""><img src="docs/screenshot-receivers-light-ru.png" width="24.5%">
 </p>
 
-Русский интерфейс браузерной демонстрации; навигационные данные моделируются.
-
 ---
 
 NMEA2IP – приложение для смартфонов Android, которое передаёт сообщения NMEA-0183 от телефона или внешнего USB-приёмника ГНСС устройствам в локальной сети.
